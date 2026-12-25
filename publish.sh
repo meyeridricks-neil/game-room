@@ -61,14 +61,17 @@ if [ ! -d .git ] || ! git remote get-url origin >/dev/null 2>&1; then
   exit 0
 fi
 
+url=$(git remote get-url origin | sed -E 's#^https://github\.com/([^/]+)/([^/.]+)(\.git)?$#https://\1.github.io/\2/#')
+
 git add -A
-if git diff --cached --quiet; then
-  echo "Nothing has changed since the last publish."
-else
+if ! git diff --cached --quiet; then
   git commit -q -m "${1:-Update games}"
 fi
+if [ -z "$(git log origin/main..HEAD --oneline 2>/dev/null)" ]; then
+  echo "Nothing has changed since the last publish. The site is at:"
+  echo "  $url"
+  exit 0
+fi
 git push -q origin HEAD
-
-url=$(git remote get-url origin | sed -E 's#^https://github\.com/([^/]+)/([^/.]+)(\.git)?$#https://\1.github.io/\2/#')
 echo "Published. The changes are live in about a minute at:"
 echo "  $url"
