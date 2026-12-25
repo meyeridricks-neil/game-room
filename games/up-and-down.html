@@ -93,10 +93,11 @@ button:active{transform:scale(.97)}
     <h2 id="p-h">Paused</h2>
     <ul class="how">
       <li><b>Swing:</b> pull back anywhere, let go. Longer pull, harder hit.</li>
-      <li><b>Spare strokes:</b> swings up to par are free. Every swing over par costs a spare.</li>
-      <li><b>Earning them back:</b> a birdie returns one, an eagle two. You hold 5 at most, and with none left an over-par swing ends the climb.</li>
-      <li><b>Extras:</b> a hole in one pays a bonus, gold rings are worth one, and each new zone gives two.</li>
-      <li><b>Lies:</b> sand, snow and rough take power off the swing. Higher up, the greens shrink and tilt.</li>
+      <li><b>Spare strokes:</b> swings up to par are free. Each one over par costs a spare, and with none left it ends the climb.</li>
+      <li><b>Earning them back:</b> birdie +1, eagle +2, hole in one +1 extra, gold ring +1, new zone +2. Five at most.</li>
+      <li><b>Lies:</b> sand, snow and rough take power off the swing.</li>
+      <li><b>Higher up:</b> smaller greens, a shorter aim line, trees that swallow speed, windmills and bumpers that knock the ball away.</li>
+      <li><b>Edges:</b> a ball that leaves the screen sideways is out of bounds.</li>
     </ul>
     <button type="button" class="primary" id="b-resume">Keep climbing</button>
     <button type="button" id="b-sound" aria-pressed="true">Sound on</button>
@@ -124,12 +125,12 @@ button:active{transform:scale(.97)}
 const DX = 5, NC = 80, W = NC * DX;            // terrain sample spacing, cells per hole, hole width
 const BR = 5.5, G = 900, VMAX = 760, DT = 1 / 180;
 const CUPH = 2, CUPD = 14;                     // cup half-width in cells, depth
-const GRASS = 0, GREEN = 1, SAND = 2, ROCK = 3, SNOW = 4, ICE = 5, CUPM = 6, ROUGH = 7;
-const ME  = [0.36, 0.30, 0.04, 0.52, 0.10, 0.35, 0.15, 0.18];   // bounce
-const MTF = [0.72, 0.80, 0.25, 0.85, 0.45, 0.98, 0.50, 0.50];   // speed kept along the ground on impact
-const MMU = [0.38, 0.24, 1.50, 0.32, 0.80, 0.06, 1.00, 0.95];   // rolling resistance
-const LIE = [1, 1, 0.6, 1, 0.8, 1, 1, 0.72];               // how much of the swing a lie lets through
-const LIENAME = ['', '', 'SAND', '', 'SNOW', '', '', 'ROUGH'];
+const GRASS = 0, GREEN = 1, SAND = 2, ROCK = 3, SNOW = 4, ICE = 5, CUPM = 6, ROUGH = 7, BUMP = 8, WOOD = 9;
+const ME  = [0.36, 0.30, 0.04, 0.52, 0.10, 0.35, 0.15, 0.18, 1, 0.6];   // bounce
+const MTF = [0.72, 0.80, 0.25, 0.85, 0.45, 0.98, 0.50, 0.50, 1, 1];   // speed kept along the ground on impact
+const MMU = [0.38, 0.24, 1.50, 0.32, 0.80, 0.06, 1.00, 0.95, 0.3, 0.3];   // rolling resistance
+const LIE = [1, 1, 0.6, 1, 0.8, 1, 1, 0.72, 1, 1];               // how much of the swing a lie lets through
+const LIENAME = ['', '', 'SAND', '', 'SNOW', '', '', 'ROUGH', '', ''];
 const BIOMES = ['Meadow', 'Pinewood', 'Crag', 'Snowline', 'Summit'];
 
 function rng32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -137,7 +138,7 @@ const ss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 function at(arr, f, k) { k -= f.o; return arr[k < 0 ? 0 : k >= arr.length ? arr.length - 1 : k]; }
 const hAt = (f, k) => at(f.H, f, k), tAt = (f, k) => at(f.T, f, k);
 function groundY(f, x) { const k = Math.floor(x / DX), u = x / DX - k, a = hAt(f, k); return a + (hAt(f, k + 1) - a) * u; }
-const newBall = () => ({ x: 0, y: 0, vx: 0, vy: 0, ground: false, gnx: 0, gny: -1, gt: 0, still: 0, imp: 0, impT: 0 });
+const newBall = () => ({ x: 0, y: 0, vx: 0, vy: 0, ground: false, gnx: 0, gny: -1, gt: 0, still: 0, imp: 0, impT: 0, leaf: 0 });
 
 function hit(b, ax, ay, bx, by, t) {
   const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
@@ -158,8 +159,10 @@ function touch(b, cx, cy, nx, ny, t) {
   }
   b.ground = true; b.gnx = nx; b.gny = ny; b.gt = t;
 }
-/* One step. Returns 0 moving, 1 holed, 2 water, 3 out of bounds. */
-function step(b, f, hole) {
+/* One step. Returns 0 moving, 1 holed, 2 water, 3 out of bounds.
+   tm is the windmill clock. Without it (aim line and solver) the whole sweep of the blades counts as blocked,
+   so every hole can be finished by a route that never needs luck with the blades. */
+function step(b, f, hole, tm) {
   const dt = DT;
   b.vy += G * dt; if (!b.ground) b.vx += hole.wind * dt;
   const s2 = b.vx * b.vx + b.vy * b.vy; if (s2 > 902500) { const k = 950 / Math.sqrt(s2); b.vx *= k; b.vy *= k; }
@@ -189,6 +192,34 @@ function step(b, f, hole) {
   for (const o of hole.rocks) {
     const dx = b.x - o.x, dy = b.y - o.y, rr = BR + o.r, d2 = dx * dx + dy * dy;
     if (d2 < rr * rr && d2 > 1e-6) { const dd = Math.sqrt(d2); touch(b, o.x + dx / dd * o.r, o.y + dy / dd * o.r, dx / dd, dy / dd, ROCK); }
+  }
+  b.leaf = 0;
+  for (const o of hole.trees) {                              // leaves soak up speed, the ball drops out underneath
+    const dx = b.x - o.x, dy = b.y - o.y;
+    if (dx * dx + dy * dy < o.r * o.r) { const k = 1 - 10 * dt; b.vx *= k; b.vy *= k; b.leaf = 1; }
+  }
+  for (const o of hole.bumps) {                              // bumpers always kick the ball away
+    const dx = b.x - o.x, dy = b.y - o.y, rr = BR + o.r, d2 = dx * dx + dy * dy;
+    if (d2 < rr * rr && d2 > 1e-6) {
+      const dd = Math.sqrt(d2), nx = dx / dd, ny = dy / dd, vn = b.vx * nx + b.vy * ny;
+      b.x = o.x + nx * rr; b.y = o.y + ny * rr;
+      if (vn < 0) { const out = Math.max(-vn * 1.05, 240); b.vx += nx * (out - vn); b.vy += ny * (out - vn); if (out > b.imp) b.imp = out; b.impT = BUMP; }
+    }
+  }
+  for (const o of hole.mills) {                              // turning blades: a moving surface, so bounce in the blade's frame
+    const dx = b.x - o.x, dy = b.y - o.y, far = o.r + BR + 4;
+    if (dx * dx + dy * dy > far * far) continue;
+    if (tm === undefined) return 3;
+    for (let i = 0; i < o.n; i++) {
+      const a = o.ph + o.w * tm + i * 6.2831853 / o.n, ux = Math.cos(a), uy = Math.sin(a);
+      let q = (b.x - o.x) * ux + (b.y - o.y) * uy; if (q < 6) q = 6; else if (q > o.r - 3.5) q = o.r - 3.5;
+      const px = ux * q, py = uy * q, rr = BR + 3.5; let nx = b.x - o.x - px, ny = b.y - o.y - py; const d2 = nx * nx + ny * ny;
+      if (d2 >= rr * rr || d2 < 1e-6) continue;
+      const dd = Math.sqrt(d2); nx /= dd; ny /= dd;
+      b.x = o.x + px + nx * rr; b.y = o.y + py + ny * rr;
+      const vn = (b.vx + o.w * py) * nx + (b.vy - o.w * px) * ny;
+      if (vn < 0) { b.vx -= 1.6 * vn * nx; b.vy -= 1.6 * vn * ny; if (-vn > b.imp) { b.imp = -vn; b.impT = WOOD; } }
+    }
   }
   for (const w of hole.water) if (b.x > w.x0 && b.x < w.x1 && b.y > w.y) return 2;
   if (b.x < hole.xMin || b.x > hole.xMax) return 3;
@@ -252,7 +283,7 @@ const FEAT = [
    d rises with the hole number and drives everything that makes a hole harder. */
 function* genHole(w, h) {
   const prev = h ? w.holes[h - 1] : null, i0 = prev ? prev.cup.i - 3 : 0, pe = prev ? prev.i0 + NC : 16, p = pe - i0;
-  const e0 = -hAt(w, pe), bio = Math.floor(h / 6) % 5, d = Math.min(1.6, h / 30), d1 = Math.min(1, d);
+  const e0 = -hAt(w, pe), bio = Math.floor(h / 6) % 5, d = Math.min(1.6, h / 22), d1 = Math.min(1, d);
   for (let att = 0; ; att++) {
     const rnd = rng32((w.seed ^ 0x9E3779B9) + h * 104729 + att * 7919), R = (a, b) => a + rnd() * (b - a);
     const plain = h === 0 || att >= 7, tame = att >= 4 ? 0.55 : 1;
@@ -344,11 +375,33 @@ function* genHole(w, h) {
         rocks.push({ x, y: -E[j] - r * 0.45, r }); D[j] = 0;
       }
     }
+    /* standing in the air above the fairway: trees, windmills, bumpers. Roll under, loft over, or thread the gap. */
+    const trees = [], mills = [], bumps = [];
+    if (!plain && d > 0.3 && att < 6) {
+      const kinds = [['tree', 3]]; if (d > 0.5) kinds.push(['mill', 3.4]); if (d > 0.7) kinds.push(['bump', 2.2]);
+      const tot = kinds.reduce((a, x) => a + x[1], 0), used = rocks.map(v => [v.x, v.r]);
+      const no = (rnd() < 0.45 + 0.5 * d1 ? 1 : 0) + (d > 0.6 && rnd() < 0.55 ? 1 : 0) + (d > 1 && rnd() < 0.55 ? 1 : 0);
+      for (let q = 0; q < no; q++) {
+        let r0 = rnd() * tot, kind = 'tree'; for (const x of kinds) { if (r0 < x[1]) { kind = x[0]; break; } r0 -= x[1]; }
+        for (let go = 0; go < 12; go++) {
+        const j = p + 8 + Math.floor(rnd() * (gs - p - 11)), x = (i0 + j) * DX, r = kind === 'tree' ? R(19, 27) : kind === 'mill' ? R(27, 33) : 9, lift = rnd(), spin = rnd(), ph = rnd() * 6.283;
+        if (x < (i0 + 10) * DX + 60 + r || water.some(v => x > v.x0 - r - 6 && x < v.x1 + r + 6) || used.some(v => Math.abs(v[0] - x) < v[1] + r + 18)) continue;
+        const jr = Math.ceil((r + 6) / DX); let top = -1e9, low = 1e9;
+        for (let jj = j - jr; jj <= j + jr; jj++) { top = Math.max(top, E[jj]); low = Math.min(low, E[jj]); }
+        if (top - low > 90 || top - E[j] > (kind === 'mill' ? 45 : 60)) continue;   // no stilts: the foot stays near the high ground
+        const gy = -top, by = -E[j];                         // highest ground underneath, ground at the foot
+        if (kind === 'tree') trees.push({ x, y: gy - r - 16 - 30 * lift, r, by });
+        else if (kind === 'mill') mills.push({ x, y: gy - r - 15, r, n: 4, w: (spin < 0.5 ? -1 : 1) * (1.1 + (0.5 + 0.8 * d1) * ((spin * 2) % 1)), ph, by });
+        else bumps.push({ x, y: gy - 42 - 40 * lift, r, by });
+        used.push([x, r]); D[j] = 0; break;
+        }
+      }
+    }
     let wind = 0;
     if (h >= 7) { const mw = [h >= 30 ? 40 : 0, 30, 70, 115, 160][bio] * (0.6 + 0.4 * d1) + 50 * Math.max(0, d - 1); if (mw && rnd() < (bio === 1 ? 0.4 : 0.75)) wind = (rnd() < 0.5 ? -1 : 1) * R(0.3, 1) * mw; }
     const f = { o: i0 - 12, H: [], T: [] };
     for (let k = i0 - 12; k <= i0 + NC + 12; k++) { const j = k - i0; f.H.push(j < 0 ? hAt(w, k) : -E[j]); f.T.push(j < 0 ? tAt(w, k) : T[j]); }
-    const hole = { h, i0, bio, x0: i0 * DX, x1: (i0 + NC) * DX, xMin: i0 * DX - 14, xMax: (i0 + NC) * DX + 14, wind, water, rocks, par: 3, token: null,
+    const hole = { h, i0, bio, x0: i0 * DX, x1: (i0 + NC) * DX, xMin: i0 * DX + 2, xMax: (i0 + NC) * DX - 2, wind, water, rocks, trees, mills, bumps, par: 3, token: null,
       tee: { x: (i0 + 10) * DX, y: 0 }, cup: { i: i0 + cupJ, x: (i0 + cupJ) * DX, y: -rim, on: true }, yTop: -hi, yBot: -lo };
     hole.tee.y = groundY(f, hole.tee.x) - BR;
     const sol = yield* solve(f, hole, d1);
@@ -356,7 +409,7 @@ function* genHole(w, h) {
     if (sol) {
       hole.par = sol.par; hole.ease = sol.level === 1 ? sol.best : 0;
       if (h >= 2 && rnd() < 0.45) {
-        const ok = []; for (let i = 0; i < sol.apex.length; i += 2) { const x = sol.apex[i], y = sol.apex[i + 1]; if (x > hole.x0 + 45 && x < hole.x1 - 30 && y < groundY(f, x) - 45 && !rocks.some(v => Math.hypot(v.x - x, v.y - y) < v.r + 24)) ok.push(i); }
+        const ok = []; for (let i = 0; i < sol.apex.length; i += 2) { const x = sol.apex[i], y = sol.apex[i + 1]; if (x > hole.x0 + 45 && x < hole.x1 - 30 && y < groundY(f, x) - 45 && !rocks.some(v => Math.hypot(v.x - x, v.y - y) < v.r + 24) && !trees.concat(mills, bumps).some(v => Math.hypot(v.x - x, v.y - y) < v.r + 22)) ok.push(i); }
         if (ok.length) { const i = ok[Math.floor(rnd() * ok.length)]; hole.token = { x: sol.apex[i], y: sol.apex[i + 1], got: false }; }
       }
     }
@@ -368,9 +421,10 @@ function* genHole(w, h) {
 /*UI*/
 /* ====================== GAME ====================== */
 const $ = id => document.getElementById(id);
-const KEY = 'upanddown.v2', START_BANK = 5, MAX_BANK = 5;
+const KEY = 'upanddown.v3', START_BANK = 5, MAX_BANK = 5;
 const store = { holes: 0, alt: 0, sound: true, seen: false, daily: {} };
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) Object.assign(store, s, { daily: s.daily || {} }); } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) Object.assign(store, s, { daily: s.daily || {} });
+  else { const o = JSON.parse(localStorage.getItem('upanddown.v2') || 'null'); if (o) { store.sound = o.sound !== false; store.seen = !!o.seen; } } } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -378,7 +432,7 @@ const cv = $('c'), ctx = cv.getContext('2d');
 let vw = 0, vh = 0, dpr = 1, sc = 1, sat = 0, ui = 1, PULL = 160;
 const S = { state: 'title', w: null, cur: 0, hole: null, ball: newBall(), bank: START_BANK, strokes: 0, cleared: 0, last: { x: 0, y: 0 },
   drag: null, aim: null, t: 0, trail: [], parts: [], float: null, banner: null, daily: 0, paused: false, hidden: false,
-  cam: { x: 0, y: 0 }, camA: null, camB: null, camT: 1, skyH: 0, flyT: 0, timer: 0, after: null, gen: null, pop: 0, msg: null };
+  cam: { x: 0, y: 0 }, camA: null, camB: null, camT: 1, skyH: 0, flyT: 0, timer: 0, after: null, gen: null, pop: 0, msg: null, wt: 0, note: null, inLeaf: 0 };
 
 /* ---- sound ---- */
 let AC = null, NB = null, lastBounce = 0;
@@ -419,6 +473,8 @@ const sfx = {
     else if (t === ROCK) { tone(520, 260, 0.05, 'square', vol * 0.45); hiss(0.03, vol * 0.6, 2600, 2000, 1); }
     else if (t === SNOW) hiss(0.11, vol * 0.8, 420, 260, 0.7, 'lowpass');
     else if (t === ICE) tone(1750, 1450, 0.07, 'sine', vol * 0.6);
+    else if (t === BUMP) { tone(420, 880, 0.09, 'triangle', 0.22); tone(880, 1320, 0.08, 'triangle', 0.14, 0.06); }
+    else if (t === WOOD) { tone(260, 130, 0.06, 'square', vol * 0.5); hiss(0.04, vol * 0.7, 1400, 900, 1); }
     else { tone(150, 70, 0.09, 'sine', vol); hiss(0.05, vol * 0.5, 520, 300, 1, 'lowpass'); }
   },
   cup(net) {
@@ -427,6 +483,7 @@ const sfx = {
     for (let i = 0; i < n; i++) tone(notes[i], notes[i], 0.18, 'triangle', 0.15, 0.13 + i * 0.09);
   },
   splash() { hiss(0.4, 0.3, 2000, 380, 0.7); },
+  rustle() { hiss(0.22, 0.16, 3400, 1800, 0.7); },
   token() { tone(988, 988, 0.08, 'triangle', 0.18); tone(1319, 1319, 0.16, 'triangle', 0.18, 0.08); },
   over() { tone(392, 196, 0.5, 'triangle', 0.2); tone(294, 147, 0.7, 'triangle', 0.18, 0.28); },
   tick() { tone(700, 500, 0.03, 'square', 0.05); },
@@ -440,7 +497,8 @@ const SKY = [[0, '#33447A', '#F7B690', 0.22], [0.12, '#4A9FE0', '#D5EEF9', 0], [
   [0.68, '#40327A', '#F58A62', 0.25], [0.78, '#1C1C4A', '#714480', 0.5], [0.86, '#080C22', '#1C2655', 0.68], [0.95, '#080C22', '#1C2655', 0.68], [1, '#33447A', '#F7B690', 0.22]]
   .map(k => [k[0], hex(k[1]), hex(k[2]), k[3]]);
 const NIGHT = hex('#0B1030'), MOUNT = hex('#27325C');
-const SURF = ['#58B947', '#93E06A', '#EBD38C', '#A29DAB', '#F5F9FF', '#9FE3F7', '#93E06A', '#2F7D38'].map(hex), PINEGRASS = hex('#3F9A4B');
+const SURF = ['#58B947', '#93E06A', '#EBD38C', '#A29DAB', '#F5F9FF', '#9FE3F7', '#93E06A', '#2F7D38', '#FF4D6D', '#EFE6D4'].map(hex), PINEGRASS = hex('#3F9A4B');
+const TREEC = ['#3FA34D', '#2E8B57', '#E0893A', '#4C9A84', '#5E8F9E'].map(hex);
 const BODY = ['#7A5440', '#5A4636', '#6F6B78', '#7F8CA6', '#555C78'].map(hex);
 const sky = { top: [0, 0, 0], bot: [0, 0, 0], dark: 0, t: 0 };
 function setSky(hf) {
@@ -474,10 +532,12 @@ function toTee() {
 }
 function startRun(seed, daily) {
   S.w = newWorld(seed); S.gen = null; S.daily = daily || 0; ensure(0);
-  S.cur = 0; S.hole = S.w.holes[0]; S.bank = START_BANK; S.cleared = 0; S.parts = []; S.float = null; S.banner = null; S.msg = null;
+  S.cur = 0; S.hole = S.w.holes[0]; S.bank = START_BANK; S.cleared = 0; S.parts = []; S.float = null; S.banner = null; S.msg = null; S.note = null;
   S.skyH = 0; S.camT = 1; Object.assign(S.cam, frameOf(S.hole)); toTee(); S.state = 'aim'; S.paused = false; S.aim = null; S.drag = null;
   queueNext();
 }
+/* The aim line loses a dot every four holes, from 11 down to 4. */
+const aimDots = h => Math.max(4, 11 - Math.floor(h / 4));
 function say(text, sub, col, life) { S.float = { text, sub, col, t: 0, life: life || 1.5 }; }
 function shoot(ang, pow) {
   if (S.state !== 'aim' || !canSwing()) return;
@@ -519,6 +579,7 @@ function advance() {
   S.hole.cup.on = false; S.cur++; S.hole = S.w.holes[S.cur];
   S.camA = { x: S.cam.x, y: S.cam.y }; S.camB = frameOf(S.hole); S.camT = 0; S.state = 'slide';
   toTee();
+  if (aimDots(S.cur) < aimDots(S.cur - 1)) S.note = { text: 'AIM LINE SHORTER', t: 0 };
   if (S.cur % 6 === 0) { S.bank = Math.min(MAX_BANK, S.bank + 2); S.pop = 1; S.banner = { text: BIOMES[S.hole.bio].toUpperCase(), sub: altOf(S.hole.tee.y + BR).toLocaleString() + ' m · +2 strokes', t: 0 }; sfx.token(); }
   queueNext();
 }
@@ -537,8 +598,14 @@ function puff(x, y, t, v) {
   for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, s = 20 + Math.random() * v * 0.25; S.parts.push({ x, y: y + BR, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: 0.35 + Math.random() * 0.3, size: 1.5 + Math.random() * 2, col, g: 600 }); }
 }
 function physics() {
-  const b = S.ball, h = S.hole, r = step(b, S.w, h);
-  S.flyT += DT;
+  const b = S.ball, h = S.hole, r = step(b, S.w, h, S.wt);
+  S.flyT += DT; S.wt += DT;
+  if (b.leaf) {
+    if (!S.inLeaf) sfx.rustle();
+    if (Math.random() < 0.3) { const a = Math.random() * 6.283, v = 20 + Math.random() * 50; S.parts.push({ x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 0.5 + Math.random() * 0.5, size: 1.5 + Math.random() * 1.8, col: css(tint(TREEC[h.bio])), g: 160 }); }
+  }
+  S.inLeaf = b.leaf;
+  if (b.imp > 0 && b.impT === BUMP) for (const o of h.bumps) if (Math.hypot(b.x - o.x, b.y - o.y) < o.r + BR + 3) o.fl = S.t;
   if (b.imp > 0) { sfx.bounce(b.impT, b.imp); puff(b.x, b.y, b.impT, b.imp); }
   const tk = h.token;
   if (tk && !tk.got && (b.x - tk.x) * (b.x - tk.x) + (b.y - tk.y) * (b.y - tk.y) < 256) { tk.got = true; S.bank = Math.min(MAX_BANK, S.bank + 1); S.pop = 1; sfx.token(); say('+1', 'spare stroke', '#FFD23F', 0.9); }
@@ -659,10 +726,42 @@ function pine(x, y, hgt, snowy) {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - w, by); ctx.lineTo(x, ty); ctx.lineTo(x + w, by); ctx.fill();
     if (snowy) { ctx.fillStyle = css(tint(SURF[SNOW]), 0.9); ctx.beginPath(); ctx.moveTo(x - w * 0.5, by - hgt * 0.19); ctx.lineTo(x, ty); ctx.lineTo(x + w * 0.5, by - hgt * 0.19); ctx.fill(); } }
 }
+function drawTree(o, bio) {
+  const c = tint(TREEC[bio]), dk = mixc(c, NIGHT, 0.38), r = o.r;
+  ctx.strokeStyle = css(tint(hex('#6B4A34'))); ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(o.x, o.by + 2); ctx.lineTo(o.x, o.y); ctx.moveTo(o.x, o.y + r * 1.05); ctx.lineTo(o.x - r * 0.42, o.y + r * 0.5); ctx.moveTo(o.x, o.y + r * 1.2); ctx.lineTo(o.x + r * 0.4, o.y + r * 0.62); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.fillStyle = css(dk); ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7); ctx.fill();
+  ctx.fillStyle = css(c); ctx.beginPath(); ctx.arc(o.x - r * 0.3, o.y - r * 0.25, r * 0.6, 0, 7); ctx.arc(o.x + r * 0.32, o.y - r * 0.1, r * 0.55, 0, 7); ctx.arc(o.x - r * 0.05, o.y + r * 0.34, r * 0.52, 0, 7); ctx.fill();
+  ctx.fillStyle = css(mixc(c, [255, 255, 255], 0.28)); ctx.beginPath(); ctx.arc(o.x - r * 0.3, o.y - r * 0.42, r * 0.34, 0, 7); ctx.arc(o.x + r * 0.3, o.y - r * 0.36, r * 0.24, 0, 7); ctx.fill();
+  if (bio >= 3) { ctx.save(); ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7); ctx.clip(); ctx.fillStyle = css(tint(SURF[SNOW])); ctx.beginPath(); ctx.ellipse(o.x, o.y - r * 0.86, r * 0.95, r * 0.42, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  ctx.strokeStyle = css(mixc(c, NIGHT, 0.62)); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7); ctx.stroke();
+}
+function drawMill(o) {
+  const body = tint(hex('#EFE6D4')), dk = mixc(body, NIGHT, 0.55), red = tint(hex('#E5484D')), by = o.by + 3, bw = 15, tw = 7;
+  ctx.fillStyle = css(mixc(body, NIGHT, 0.12)); ctx.beginPath(); ctx.moveTo(o.x - bw, by); ctx.lineTo(o.x - tw, o.y - 5); ctx.lineTo(o.x + tw, o.y - 5); ctx.lineTo(o.x + bw, by); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = css(dk); ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = css(red); ctx.beginPath(); ctx.moveTo(o.x - tw - 3, o.y - 5); ctx.lineTo(o.x, o.y - 19); ctx.lineTo(o.x + tw + 3, o.y - 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = css(mixc(dk, NIGHT, 0.4)); ctx.beginPath(); ctx.moveTo(o.x - 5, by); ctx.lineTo(o.x - 5, by - 10); ctx.arc(o.x, by - 10, 5, Math.PI, 0); ctx.lineTo(o.x + 5, by); ctx.fill();
+  ctx.lineCap = 'round';
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < o.n; i++) {
+    const a = o.ph + o.w * S.wt + i * 6.2831853 / o.n, ux = Math.cos(a), uy = Math.sin(a);
+    ctx.strokeStyle = pass ? css(i % 2 ? red : tint([255, 255, 255])) : css(dk); ctx.lineWidth = pass ? 7 : 9.6;
+    ctx.beginPath(); ctx.moveTo(o.x + ux * 6, o.y + uy * 6); ctx.lineTo(o.x + ux * (o.r - 3.5), o.y + uy * (o.r - 3.5)); ctx.stroke();
+  }
+  ctx.lineCap = 'butt'; ctx.fillStyle = css(dk); ctx.beginPath(); ctx.arc(o.x, o.y, 4.6, 0, 7); ctx.fill();
+}
+function drawBump(o) {
+  const fl = Math.max(0, 1 - (S.t - (o.fl == null ? -9 : o.fl)) / 0.28), r = o.r * (1 + 0.3 * fl), c = mixc(tint(hex('#FF4D6D')), [255, 244, 200], fl * 0.7);
+  ctx.strokeStyle = css(tint(hex('#C9CEDD'))); ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(o.x, o.by + 2); ctx.lineTo(o.x, o.y); ctx.stroke();
+  ctx.fillStyle = css(c); ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = css(mixc(c, NIGHT, 0.6)); ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.strokeStyle = css(tint([255, 255, 255])); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(o.x, o.y, r * 0.58, 0, 7); ctx.stroke();
+  ctx.fillStyle = css(tint([255, 255, 255])); ctx.beginPath(); ctx.arc(o.x, o.y, r * 0.2, 0, 7); ctx.fill();
+}
 function preview(a) {
   const b = Object.assign({}, S.ball), sp = VMAX * Math.pow(a.pow, 1.2) * lieNow(), pts = [];
   b.vx = Math.cos(a.ang) * sp; b.vy = Math.sin(a.ang) * sp; b.ground = false;
-  for (let n = 1; n <= 121; n++) { if (step(b, S.w, S.hole)) break; if (n % 11 === 0) pts.push(b.x, b.y); }
+  for (let n = 1, m = aimDots(S.cur) * 11; n <= m; n++) { if (step(b, S.w, S.hole)) break; if (n % 11 === 0) pts.push(b.x, b.y); }
   return pts;
 }
 function text(str, x, y, size, weight, align, col, alpha) {
@@ -711,6 +810,12 @@ function draw() {
     if (d === 1) { ctx.strokeStyle = css(tint(hex('#3C8F3A'))); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x - 3.5, y - 5); ctx.moveTo(x, y); ctx.lineTo(x, y - 6.5); ctx.moveTo(x + 2, y); ctx.lineTo(x + 3.5, y - 5); ctx.stroke(); }
     else if (d === 2) { ctx.strokeStyle = css(tint(hex('#3C8F3A'))); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 6); ctx.stroke(); ctx.fillStyle = css(tint(hex(['#FFFFFF', '#FFD23F', '#FF8FB1'][k % 3]))); ctx.beginPath(); ctx.arc(x, y - 7, 2, 0, 7); ctx.fill(); }
     else { ctx.fillStyle = css(tint(hex('#8A8694'))); ctx.beginPath(); ctx.ellipse(x, y + 1, 5 + (k % 3), 3.5, 0, Math.PI, 0); ctx.fill(); } }
+
+  /* trees, windmills and bumpers stand on the ground, in front of it */
+  for (const hl of w.holes) { if (hl.x1 < cam.x - 50 || hl.x0 > cam.x + vw / sc + 50) continue;
+    for (const o of hl.mills) drawMill(o);
+    for (const o of hl.trees) drawTree(o, hl.bio);
+    for (const o of hl.bumps) drawBump(o); }
 
   /* cup and flag */
   if (h.cup.on || S.state === 'sunk') {
@@ -763,9 +868,7 @@ function draw() {
     g.addColorStop(0, css(sky.bot, 0)); g.addColorStop(1, css(sky.bot, 0.96)); ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), 0, 90, vh); ctx.fillStyle = css(sky.bot, 0.96); if (side) ctx.fillRect(x1, 0, vw - x1, vh); else ctx.fillRect(0, 0, x1, vh); } }
   if (S.state === 'title') return;
 
-  /* ball above the screen */
   const bsx = (b.x - cam.x) * sc, bsy = (b.y - cam.y) * sc;
-  if (S.state === 'fly' && bsy < -6) { ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(bsx, sat + 8); ctx.lineTo(bsx - 7, sat + 20); ctx.lineTo(bsx + 7, sat + 20); ctx.fill(); }
   /* where the finger pulled from */
   if (S.drag) { const d = S.drag; ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(d.sx, d.sy, 18, 0, 7); ctx.stroke();
     ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(d.sx, d.sy); ctx.lineTo(d.cx, d.cy); ctx.stroke(); ctx.setLineDash([]);
@@ -793,6 +896,7 @@ function draw() {
     text(f.text, vw / 2, y, (f.text.length > 9 ? 34 : 46) * ui, 800, 'center', f.col, al); if (f.sub) text(f.sub, vw / 2, y + 26 * ui, 16 * ui, 700, 'center', '#FFFFFF', al); }
   if (S.banner) { const f = S.banner, u = f.t / 2.6, al = u < 0.1 ? u / 0.1 : u > 0.8 ? (1 - u) / 0.2 : 1, y = vh * 0.2;
     text(f.text, vw / 2, y, 30 * ui, 800, 'center', '#FFFFFF', al); text(f.sub, vw / 2, y + 22 * ui, 14 * ui, 700, 'center', '#FFD23F', al); }
+  if (S.note) { const u = S.note.t / 2.6, al = u < 0.1 ? u / 0.1 : u > 0.8 ? (1 - u) / 0.2 : 1; text(S.note.text, vw / 2, vh * 0.2 + (S.banner ? 46 * ui : 0), 13.5 * ui, 800, 'center', '#FFD23F', al); }
   if (S.msg) { const u = S.msg.t / 0.75; text(S.msg.text, vw / 2, vh * 0.3, 26 * ui, 800, 'center', '#FFFFFF', u > 0.7 ? (1 - u) / 0.3 : 1); }
 }
 
@@ -803,6 +907,13 @@ function frame(now) {
   if (!S.paused) {
     S.t += dt; S.pop = Math.max(0, S.pop - dt * 4);
     if (S.state === 'fly') { acc += dt; while (acc >= DT && S.state === 'fly') { physics(); acc -= DT; if (S.state === 'fly' && (S.trail.length < 2 || Math.hypot(S.ball.x - S.trail[S.trail.length - 2], S.ball.y - S.trail[S.trail.length - 1]) > 7)) { S.trail.push(S.ball.x, S.ball.y); if (S.trail.length > 56) S.trail.splice(0, 2); } } } else acc = 0;
+    if (S.state !== 'fly') S.wt += dt;
+    if (S.state !== 'slide' && S.camT >= 1 && S.hole) {       // lift the view with a high ball so it never leaves the screen
+      const home = frameOf(S.hole), bl = S.ball, up = S.state === 'fly' && !bl.hidden;
+      const want = up ? Math.min(home.y, bl.y - (sat + 170 * ui) / sc) : home.y;
+      S.cam.x = home.x; S.cam.y += (want - S.cam.y) * (1 - Math.exp(-dt * (up ? 10 : 5)));
+      if (up) S.cam.y = Math.min(S.cam.y, bl.y - (sat + 100 * ui) / sc);
+    }
     if (S.state === 'sunk') { const b = S.ball; b.y = Math.min(S.hole.cup.y + CUPD - BR, b.y + 160 * dt); }
     if (S.state === 'slide') { S.camT = Math.min(1, S.camT + dt / (RM ? 0.01 : 0.95)); const e = ss(S.camT); S.cam.x = S.camA.x + (S.camB.x - S.camA.x) * e; S.cam.y = S.camA.y + (S.camB.y - S.camA.y) * e; if (S.camT >= 1) S.state = 'aim'; }
     if (S.after) { S.timer -= dt; if (S.timer <= 0) { const f = S.after; S.after = null; f(); } }
@@ -810,6 +921,7 @@ function frame(now) {
     if (S.float) { S.float.t += dt; if (S.float.t >= S.float.life) S.float = null; }
     if (S.banner) { S.banner.t += dt; if (S.banner.t >= 2.6) S.banner = null; }
     if (S.msg) { S.msg.t += dt; if (S.msg.t >= 0.75) S.msg = null; }
+    if (S.note) { S.note.t += dt; if (S.note.t >= 2.6) S.note = null; }
     for (let i = S.parts.length - 1; i >= 0; i--) { const p = S.parts[i]; p.life += dt; if (p.life >= p.max) { S.parts.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     const wv = S.hole.wind;
     for (const c of clouds) { c.x += (c.v + wv * 0.0003) * dt; if (c.x > 1.3) c.x = -0.3; if (c.x < -0.3) c.x = 1.3; }
@@ -825,7 +937,7 @@ const q = new URLSearchParams(location.search);
 startRun(q.get('seed') ? +q.get('seed') : (Date.now() ^ (Math.random() * 1e9)) | 0, 0); S.w.fresh = true;
 showTitle();
 if (q.get('hole')) { begin(false); const n = Math.max(1, +q.get('hole')) - 1; while (S.cur < n) { ensure(S.cur + 1); S.hole.cup.on = false; S.cur++; S.hole = S.w.holes[S.cur]; } S.skyH = S.cur; Object.assign(S.cam, frameOf(S.hole)); toTee(); queueNext(); }
-if (q.get('debug')) window.__dbg = { S, simulate, SIM, VMAX, lieNow, get PULL() { return PULL; } };
+if (q.get('debug')) window.__dbg = { S, simulate, SIM, VMAX, lieNow, aimDots, step, newBall, get PULL() { return PULL; } };
 addEventListener('resize', fit);
 if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 requestAnimationFrame(frame);
