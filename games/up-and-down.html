@@ -96,7 +96,7 @@ button:active{transform:scale(.97)}
       <li><b>Spare strokes:</b> swings up to par are free. Each one over par costs a spare, and with none left it ends the climb.</li>
       <li><b>Earning them back:</b> birdie +1, eagle +2, hole in one +1 extra, gold ring +1, new zone +2. Five at most.</li>
       <li><b>Lies:</b> sand, snow and rough take power off the swing.</li>
-      <li><b>Higher up:</b> smaller greens, a shorter aim line, trees that swallow speed, windmills and bumpers that knock the ball away.</li>
+      <li><b>Higher up:</b> smaller greens, a shorter aim line, trees that swallow speed, bumpers that kick, and windmills: roll through the door or loft over.</li>
       <li><b>Edges:</b> a ball that leaves the screen sideways is out of bounds.</li>
     </ul>
     <button type="button" class="primary" id="b-resume">Keep climbing</button>
@@ -125,6 +125,7 @@ button:active{transform:scale(.97)}
 const DX = 5, NC = 80, W = NC * DX;            // terrain sample spacing, cells per hole, hole width
 const BR = 5.5, G = 900, VMAX = 760, DT = 1 / 180;
 const CUPH = 2, CUPD = 14;                     // cup half-width in cells, depth
+const DOORH = 19;                              // height of the way through a windmill tower
 const GRASS = 0, GREEN = 1, SAND = 2, ROCK = 3, SNOW = 4, ICE = 5, CUPM = 6, ROUGH = 7, BUMP = 8, WOOD = 9;
 const ME  = [0.36, 0.30, 0.04, 0.52, 0.10, 0.35, 0.15, 0.18, 1, 0.6];   // bounce
 const MTF = [0.72, 0.80, 0.25, 0.85, 0.45, 0.98, 0.50, 0.50, 1, 1];   // speed kept along the ground on impact
@@ -206,19 +207,30 @@ function step(b, f, hole, tm) {
       if (vn < 0) { const out = Math.max(-vn * 1.05, 240); b.vx += nx * (out - vn); b.vy += ny * (out - vn); if (out > b.imp) b.imp = out; b.impT = BUMP; }
     }
   }
-  for (const o of hole.mills) {                              // turning blades: a moving surface, so bounce in the blade's frame
+  for (const o of hole.mills) {
     const dx = b.x - o.x, dy = b.y - o.y, far = o.r + BR + 4;
-    if (dx * dx + dy * dy > far * far) continue;
-    if (tm === undefined) return 3;
-    for (let i = 0; i < o.n; i++) {
-      const a = o.ph + o.w * tm + i * 6.2831853 / o.n, ux = Math.cos(a), uy = Math.sin(a);
-      let q = (b.x - o.x) * ux + (b.y - o.y) * uy; if (q < 6) q = 6; else if (q > o.r - 3.5) q = o.r - 3.5;
-      const px = ux * q, py = uy * q, rr = BR + 3.5; let nx = b.x - o.x - px, ny = b.y - o.y - py; const d2 = nx * nx + ny * ny;
-      if (d2 >= rr * rr || d2 < 1e-6) continue;
-      const dd = Math.sqrt(d2); nx /= dd; ny /= dd;
-      b.x = o.x + px + nx * rr; b.y = o.y + py + ny * rr;
-      const vn = (b.vx + o.w * py) * nx + (b.vy - o.w * px) * ny;
-      if (vn < 0) { b.vx -= 1.6 * vn * nx; b.vy -= 1.6 * vn * ny; if (-vn > b.imp) { b.imp = -vn; b.impT = WOOD; } }
+    if (dx * dx + dy * dy <= far * far) {
+      if (tm === undefined) return 3;
+      for (let i = 0; i < o.n; i++) {                        // turning blades: a moving surface, so bounce in the blade's frame
+        const a = o.ph + o.w * tm + i * 6.2831853 / o.n, ux = Math.cos(a), uy = Math.sin(a);
+        let q = (b.x - o.x) * ux + (b.y - o.y) * uy; if (q < 6) q = 6; else if (q > o.r - 3.5) q = o.r - 3.5;
+        const px = ux * q, py = uy * q, rr = BR + 3.5; let nx = b.x - o.x - px, ny = b.y - o.y - py; const d2 = nx * nx + ny * ny;
+        if (d2 >= rr * rr || d2 < 1e-6) continue;
+        const dd = Math.sqrt(d2); nx /= dd; ny /= dd;
+        b.x = o.x + px + nx * rr; b.y = o.y + py + ny * rr;
+        const vn = (b.vx + o.w * py) * nx + (b.vy - o.w * px) * ny;
+        if (vn < 0) { b.vx -= 1.6 * vn * nx; b.vy -= 1.6 * vn * ny; if (-vn > b.imp) { b.imp = -vn; b.impT = WOOD; } }
+      }
+    }
+    if (b.x > o.x - 24 && b.x < o.x + 24 && b.y > o.y - 28 && b.y < o.fy + 2) {   // the tower: solid above its doorway
+      const ty = o.y - 5, ly = o.fy - DOORH, wl = 7 + 8 * (ly - ty) / (o.fy - ty);
+      hit(b, o.x - wl, ly, o.x - 7, ty, ROCK); hit(b, o.x + wl, ly, o.x + 7, ty, ROCK); hit(b, o.x - wl, ly, o.x + wl, ly, ROCK);
+      hit(b, o.x - 10, ty, o.x, ty - 14, ROCK); hit(b, o.x + 10, ty, o.x, ty - 14, ROCK);
+      /* a blade can shove the ball into the stonework: put it back outside on the side it came from */
+      const ex = b.x - o.x, sg = ex < 0 ? -1 : 1;
+      if (b.y > ty && b.y < ly) { const wy = 7 + (wl - 7) * (b.y - ty) / (ly - ty), deep = wy - Math.abs(ex);
+        if (deep > 0) { if (ly - b.y < deep) { b.y = ly + BR; if (b.vy < 0) b.vy = 0; } else { b.x = o.x + sg * (wy + BR); if (b.vx * sg < 0) b.vx = 0; } } }
+      else if (b.y > ty - 14 && b.y <= ty) { const wy = 10 * (b.y - ty + 14) / 14; if (Math.abs(ex) < wy) { b.x = o.x + sg * (wy + BR); if (b.vx * sg < 0) b.vx = 0; } }
     }
   }
   for (const w of hole.water) if (b.x > w.x0 && b.x < w.x1 && b.y > w.y) return 2;
@@ -365,38 +377,59 @@ function* genHole(w, h) {
       if (T[j + 1] === a) T[j] = a; else if (T[j + 1] === T[j] && T[j + 2] === a) { T[j] = a; T[j + 1] = a; }
       if (T[j] === ROCK) D[j] = 0;
     }
-    /* boulders: solid, bouncy, more and bigger with height */
-    const rocks = [];
-    if (!plain && d > 0.25 && att < 6) {
-      const nb = Math.floor(rnd() * (1.2 + 2.2 * d1));
-      for (let q = 0; q < nb; q++) {
-        const j = p + 3 + Math.floor(rnd() * (gs - p - 6)), x = (i0 + j) * DX, r = R(9, 13 + 8 * d1);
-        if (x < (i0 + 10) * DX + 45 || water.some(v => x > v.x0 - r && x < v.x1 + r) || rocks.some(v => Math.abs(v.x - x) < v.r + r + 14)) continue;
-        rocks.push({ x, y: -E[j] - r * 0.45, r }); D[j] = 0;
-      }
-    }
     /* standing in the air above the fairway: trees, windmills, bumpers. Roll under, loft over, or thread the gap. */
     const trees = [], mills = [], bumps = [];
     if (!plain && d > 0.3 && att < 6) {
       const kinds = [['tree', 3]]; if (d > 0.5) kinds.push(['mill', 3.4]); if (d > 0.7) kinds.push(['bump', 2.2]);
-      const tot = kinds.reduce((a, x) => a + x[1], 0), used = rocks.map(v => [v.x, v.r]);
+      const tot = kinds.reduce((a, x) => a + x[1], 0), used = [];
       const no = (rnd() < 0.45 + 0.5 * d1 ? 1 : 0) + (d > 0.6 && rnd() < 0.55 ? 1 : 0) + (d > 1 && rnd() < 0.55 ? 1 : 0);
       for (let q = 0; q < no; q++) {
         let r0 = rnd() * tot, kind = 'tree'; for (const x of kinds) { if (r0 < x[1]) { kind = x[0]; break; } r0 -= x[1]; }
-        for (let go = 0; go < 12; go++) {
+        for (let go = 0; go < (kind === 'mill' ? 24 : 12); go++) {
         const j = p + 8 + Math.floor(rnd() * (gs - p - 11)), x = (i0 + j) * DX, r = kind === 'tree' ? R(19, 27) : kind === 'mill' ? R(27, 33) : 9, lift = rnd(), spin = rnd(), ph = rnd() * 6.283;
         if (x < (i0 + 10) * DX + 60 + r || water.some(v => x > v.x0 - r - 6 && x < v.x1 + r + 6) || used.some(v => Math.abs(v[0] - x) < v[1] + r + 18)) continue;
+        if (kind === 'mill') {                               // needs fairly level ground for its footing, clear of the green
+          let off = 0; for (let jj = j - 8; jj <= j + 8; jj++) off = Math.max(off, Math.abs(E[jj] - E[j]));
+          if (j < p + 10 || j > gs - 9 || off > 42) continue;
+        }
         const jr = Math.ceil((r + 6) / DX); let top = -1e9, low = 1e9;
         for (let jj = j - jr; jj <= j + jr; jj++) { top = Math.max(top, E[jj]); low = Math.min(low, E[jj]); }
         if (top - low > 90 || top - E[j] > (kind === 'mill' ? 45 : 60)) continue;   // no stilts: the foot stays near the high ground
         const gy = -top, by = -E[j];                         // highest ground underneath, ground at the foot
         if (kind === 'tree') trees.push({ x, y: gy - r - 16 - 30 * lift, r, by });
-        else if (kind === 'mill') mills.push({ x, y: gy - r - 15, r, n: 4, w: (spin < 0.5 ? -1 : 1) * (1.1 + (0.5 + 0.8 * d1) * ((spin * 2) % 1)), ph, by });
+        else if (kind === 'mill') {                          // level a stone footing so the tower sits flush and the doorway is clear
+          const L = E[j]; for (let jj = j - 8; jj <= j + 8; jj++) { const a = Math.abs(jj - j); E[jj] += (L - E[jj]) * (a <= 4 ? 1 : (9 - a) / 5); D[jj] = 0; }
+          for (let jj = j - 4; jj <= j + 3; jj++) T[jj] = ROCK;
+          top = -1e9; for (let jj = j - jr; jj <= j + jr; jj++) top = Math.max(top, E[jj]);
+          mills.push({ x, y: -top - r - DOORH - 4, r, n: 4, w: (spin < 0.5 ? -1 : 1) * (1.1 + (0.5 + 0.8 * d1) * ((spin * 2) % 1)), ph, by, fy: -L });
+        }
         else bumps.push({ x, y: gy - 42 - 40 * lift, r, by });
         used.push([x, r]); D[j] = 0; break;
         }
       }
     }
+    /* boulders: solid, bouncy, more and bigger with height. They keep clear of whatever already stands there. */
+    const rocks = [];
+    if (!plain && d > 0.25 && att < 6) {
+      const nb = Math.floor(rnd() * (1.2 + 2.2 * d1));
+      for (let q = 0; q < nb; q++) {
+        const j = p + 3 + Math.floor(rnd() * (gs - p - 6)), x = (i0 + j) * DX, r = R(9, 13 + 8 * d1);
+        if (x < (i0 + 10) * DX + 45 || water.some(v => x > v.x0 - r && x < v.x1 + r) || rocks.some(v => Math.abs(v.x - x) < v.r + r + 14) || mills.some(v => Math.abs(v.x - x) < r + 46) || trees.concat(bumps).some(v => Math.abs(v.x - x) < v.r + r + 12)) continue;
+        rocks.push({ x, y: -E[j] - r * 0.45, r }); D[j] = 0;
+      }
+    }
+    /* no slivers: a strip of any surface shorter than three cells joins the longer of its neighbours */
+    { const keep = t => t === GREEN || t === CUPM;
+      for (let it = 0; it < 80; it++) { let changed = false;
+        for (let j = p; j <= gs && !changed;) { let e = j; while (e < gs && T[e + 1] === T[j]) e++;
+          if (!keep(T[j]) && e - j < 2) {
+            const L = T[j - 1], Rt = T[e + 1]; let a = j - 1, b = e + 1;
+            while (a > p && T[a - 1] === L) a--; while (b < gs && T[b + 1] === Rt) b++;
+            const ll = j === p || keep(L) ? 0 : j - a, rl = e >= gs || keep(Rt) ? 0 : b - e;
+            if (ll || rl) { const to = ll >= rl ? L : Rt; for (let q = j; q <= e; q++) { T[q] = to; if (to !== GRASS && to !== SNOW && to !== ROUGH) D[q] = 0; } changed = true; }
+          }
+          j = e + 1; }
+        if (!changed) break; } }
     let wind = 0;
     if (h >= 7) { const mw = [h >= 30 ? 40 : 0, 30, 70, 115, 160][bio] * (0.6 + 0.4 * d1) + 50 * Math.max(0, d - 1); if (mw && rnd() < (bio === 1 ? 0.4 : 0.75)) wind = (rnd() < 0.5 ? -1 : 1) * R(0.3, 1) * mw; }
     const f = { o: i0 - 12, H: [], T: [] };
@@ -737,11 +770,18 @@ function drawTree(o, bio) {
   ctx.strokeStyle = css(mixc(c, NIGHT, 0.62)); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7); ctx.stroke();
 }
 function drawMill(o) {
-  const body = tint(hex('#EFE6D4')), dk = mixc(body, NIGHT, 0.55), red = tint(hex('#E5484D')), by = o.by + 3, bw = 15, tw = 7;
-  ctx.fillStyle = css(mixc(body, NIGHT, 0.12)); ctx.beginPath(); ctx.moveTo(o.x - bw, by); ctx.lineTo(o.x - tw, o.y - 5); ctx.lineTo(o.x + tw, o.y - 5); ctx.lineTo(o.x + bw, by); ctx.closePath(); ctx.fill();
+  const body = tint(hex('#EFE6D4')), dk = mixc(body, NIGHT, 0.55), red = tint(hex('#E5484D')), fy = o.fy - 1, ty = o.y - 5, ly = o.fy - DOORH, wl = 7 + 8 * (ly - ty) / (o.fy - ty), ins = css(mixc(dk, NIGHT, 0.5));
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = css(mixc(body, NIGHT, 0.12)); ctx.beginPath(); ctx.moveTo(o.x - 15, fy); ctx.lineTo(o.x - 7, ty); ctx.lineTo(o.x + 7, ty); ctx.lineTo(o.x + 15, fy); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = css(dk); ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.fillStyle = css(red); ctx.beginPath(); ctx.moveTo(o.x - tw - 3, o.y - 5); ctx.lineTo(o.x, o.y - 19); ctx.lineTo(o.x + tw + 3, o.y - 5); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = css(mixc(dk, NIGHT, 0.4)); ctx.beginPath(); ctx.moveTo(o.x - 5, by); ctx.lineTo(o.x - 5, by - 10); ctx.arc(o.x, by - 10, 5, Math.PI, 0); ctx.lineTo(o.x + 5, by); ctx.fill();
+  /* the doorway: an arch the full width of the base, dark inside, where the ball rolls through */
+  const a0 = 12.6, a1 = wl - 2.4, cr = 6, sx = (a0 - a1) * cr / (fy - ly);
+  ctx.fillStyle = ins; ctx.beginPath(); ctx.moveTo(o.x - a0, fy); ctx.lineTo(o.x - a1 - sx, ly + cr); ctx.quadraticCurveTo(o.x - a1, ly, o.x - a1 + cr, ly);
+  ctx.lineTo(o.x + a1 - cr, ly); ctx.quadraticCurveTo(o.x + a1, ly, o.x + a1 + sx, ly + cr); ctx.lineTo(o.x + a0, fy); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = css(red); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(o.x - a0, fy); ctx.lineTo(o.x - a1 - sx, ly + cr); ctx.quadraticCurveTo(o.x - a1, ly, o.x - a1 + cr, ly);
+  ctx.lineTo(o.x + a1 - cr, ly); ctx.quadraticCurveTo(o.x + a1, ly, o.x + a1 + sx, ly + cr); ctx.lineTo(o.x + a0, fy); ctx.stroke();
+  if (ly - ty > 26) { const wy = (ly + ty) / 2 + 3; ctx.fillStyle = ins; ctx.beginPath(); ctx.moveTo(o.x - 2.6, wy + 4); ctx.lineTo(o.x - 2.6, wy - 2); ctx.arc(o.x, wy - 2, 2.6, Math.PI, 0); ctx.lineTo(o.x + 2.6, wy + 4); ctx.fill(); }
+  ctx.fillStyle = css(red); ctx.strokeStyle = css(dk); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(o.x - 10, ty); ctx.lineTo(o.x, ty - 14); ctx.lineTo(o.x + 10, ty); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.lineCap = 'round';
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < o.n; i++) {
     const a = o.ph + o.w * S.wt + i * 6.2831853 / o.n, ux = Math.cos(a), uy = Math.sin(a);
@@ -789,18 +829,24 @@ function draw() {
       ctx.strokeStyle = css(mixc(c, NIGHT, 0.6)); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 7); ctx.stroke();
       ctx.strokeStyle = css(mixc(c, [255, 255, 255], 0.45)); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 0.68, Math.PI * 1.08, Math.PI * 1.55); ctx.stroke(); } }
   /* ground body, one fill per zone */
-  let a = kA;
+  let a = kA; const zg = [], zs = [];
+  for (let bi = 0; bi < 5; bi++) { const g = ctx.createLinearGradient(0, cam.y, 0, bot), c = tint(BODY[bi]); g.addColorStop(0, css(c)); g.addColorStop(1, css(mixc(c, NIGHT, 0.45))); zg.push(g); }
   while (a < kB) { let e = a; const bi = at(w.B, w, a); while (e < kB && at(w.B, w, e + 1) === bi) e++;
-    const g = ctx.createLinearGradient(0, cam.y, 0, bot), c = tint(BODY[bi]); g.addColorStop(0, css(c)); g.addColorStop(1, css(mixc(c, NIGHT, 0.45)));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a * DX, bot); for (let k = a; k <= e + 1; k++) ctx.lineTo(k * DX, hAt(w, k)); ctx.lineTo((e + 1) * DX, bot); ctx.fill(); a = e + 1; }
+    ctx.fillStyle = zg[bi]; ctx.beginPath(); ctx.moveTo(a * DX - 0.6, bot); ctx.lineTo(a * DX - 0.6, hAt(w, a)); for (let k = a; k <= e + 1; k++) ctx.lineTo(k * DX, hAt(w, k)); ctx.lineTo((e + 1) * DX, bot); ctx.fill();
+    if (e + 1 < kB) zs.push(e + 1); a = e + 1; }
+  /* where two zones meet, the next zone's colour fades in over 60 units */
+  for (const kz of zs) { ctx.fillStyle = zg[at(w.B, w, kz)];
+    for (let i = 1; i <= 12; i++) { ctx.globalAlpha = i < 12 ? 1 / (i + 0.5) : 0.5 / 12; ctx.beginPath(); ctx.moveTo((kz - i) * DX, bot); for (let k = kz - i; k <= kz; k++) ctx.lineTo(k * DX, hAt(w, k)); ctx.lineTo(kz * DX, bot); ctx.fill(); } ctx.globalAlpha = 1; }
   /* strata */
   ctx.save(); ctx.beginPath(); ctx.moveTo(kA * DX, bot); for (let k = kA; k <= kB; k++) ctx.lineTo(k * DX, hAt(w, k)); ctx.lineTo(kB * DX, bot); ctx.clip();
   for (const o of [[20, 5, 'rgba(255,255,255,.07)'], [44, 9, 'rgba(0,0,0,.09)'], [78, 14, 'rgba(255,255,255,.04)']]) { ctx.beginPath(); for (let k = kA; k <= kB; k++) ctx.lineTo(k * DX, hAt(w, k) + o[0]); ctx.lineWidth = o[1]; ctx.strokeStyle = o[2]; ctx.stroke(); }
   ctx.restore();
-  /* surface band, one stroke per run of the same material */
-  ctx.lineWidth = 7; a = kA;
+  /* surface band, one stroke per run of the same material. Each run is drawn a little past both ends and
+     clipped straight down at the seam, so neighbours share one clean vertical edge with no notch or overlap. */
+  ctx.lineWidth = 7; ctx.lineJoin = 'round'; a = kA;
   while (a < kB) { let e = a; const t = tAt(w, a), bi = at(w.B, w, a); while (e < kB && tAt(w, e + 1) === t && at(w.B, w, e + 1) === bi) e++;
-    ctx.strokeStyle = css(tint(t === GRASS && bi === 1 ? PINEGRASS : SURF[t])); ctx.beginPath(); for (let k = a; k <= e + 1; k++) ctx.lineTo(k * DX, hAt(w, k) + 2.5); ctx.stroke(); a = e + 1; }
+    ctx.save(); ctx.beginPath(); ctx.rect(a * DX, cam.y - 40, (e + 1 - a) * DX + 0.6, vh / sc + 80); ctx.clip();
+    ctx.strokeStyle = css(tint(t === GRASS && bi === 1 ? PINEGRASS : SURF[t])); ctx.beginPath(); for (let k = a - 1; k <= e + 2; k++) ctx.lineTo(k * DX, hAt(w, k) + 2.5); ctx.stroke(); ctx.restore(); a = e + 1; }
   /* water surface */
   for (const hl of w.holes) for (const q of hl.water) { if (q.x1 < cam.x || q.x0 > cam.x + vw / sc) continue;
     ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -820,10 +866,14 @@ function draw() {
   /* cup and flag */
   if (h.cup.on || S.state === 'sunk') {
     const c = h.cup, near = Math.hypot(b.x - c.x, b.y - c.y) < 34 && !b.hidden;
-    ctx.fillStyle = '#141024'; ctx.fillRect(c.x - DX * CUPH, c.y - 1, DX * CUPH * 2, CUPD + 1);
-    if (S.state === 'sunk' && !b.hidden) { ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(c.x, Math.min(b.y, c.y + CUPD - BR), BR, 0, 7); ctx.fill(); }
+    const cl = c.x - DX * CUPH, cr = c.x + DX * CUPH;
+    ctx.fillStyle = css(mixc([255, 255, 255], NIGHT, sky.dark * 0.3)); ctx.fillRect(cl, c.y - 1, cr - cl, CUPD + 1);
+    ctx.fillStyle = 'rgba(20,16,36,.1)'; ctx.fillRect(cl, c.y - 1, cr - cl, 3);
+    ctx.strokeStyle = 'rgba(20,16,36,.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cl, c.y - 1); ctx.lineTo(cl, c.y + CUPD); ctx.lineTo(cr, c.y + CUPD); ctx.lineTo(cr, c.y - 1); ctx.stroke();
+    ctx.strokeStyle = '#8A8FA6'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(c.x, c.y + CUPD); ctx.lineTo(c.x, c.y); ctx.stroke();
+    if (S.state === 'sunk' && !b.hidden) { ctx.fillStyle = at(w.B, w, Math.floor(c.x / DX)) >= 3 ? '#FF9B3D' : '#FFFFFF'; ctx.beginPath(); ctx.arc(c.x, Math.min(b.y, c.y + CUPD - BR), BR, 0, 7); ctx.fill(); ctx.strokeStyle = '#1B2038'; ctx.lineWidth = 1.2; ctx.stroke(); }
     ctx.globalAlpha = near ? 0.35 : 1;
-    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(c.x, c.y + CUPD); ctx.lineTo(c.x, c.y - 42); ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(c.x, c.y - 1); ctx.lineTo(c.x, c.y - 42); ctx.stroke();
     const dir = h.wind < 0 ? -1 : 1, amp = 1.2 + Math.min(3, Math.abs(h.wind) / 40), len = 20;
     ctx.fillStyle = '#FF4D6D'; ctx.beginPath(); ctx.moveTo(c.x, c.y - 42);
     for (let i = 1; i <= 5; i++) ctx.lineTo(c.x + dir * len * i / 5, c.y - 42 + i * 1.3 + Math.sin(S.t * 7 - i * 0.9) * amp * i / 5);
