@@ -1,0 +1,23 @@
+[
+  {
+    "file": "up-and-down.html",
+    "title": "Up & Down",
+    "blurb": "Golf your way up a mountain, seen from the side. Five spare strokes, and the holes get harder the higher you climb.",
+    "color": "#141A33",
+    "thumb": "up-and-down.jpg"
+  },
+  {
+    "file": "putt-lab-course.html",
+    "title": "Putt Lab: Course",
+    "blurb": "Top-down golf on three full-size holes, with a driver, iron, wedge and putter and a spin pad for draws and fades.",
+    "color": "#0E1626",
+    "thumb": "putt-lab-course.jpg"
+  },
+  {
+    "file": "putt-lab.html",
+    "title": "Putt Lab",
+    "blurb": "Top-down mini golf practice on nine holes you can replay as often as you like, with sliders to tune the feel of the green.",
+    "color": "#0D1226",
+    "thumb": "putt-lab.jpg"
+  }
+]

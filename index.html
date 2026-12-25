@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Game Room">
+<meta name="theme-color" content="#0F1428">
+<meta name="robots" content="noindex">
+<title>Game Room</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* The games bring the colour; the room stays dark and quiet around them. */
+  --ink:#0F1428;
+  --panel:#182040;
+  --line:rgba(255,255,255,.12);
+  --paper:#FFFFFF;
+  --muted:#A9B1D0;
+  --gold:#FFD23F;
+  --font:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--ink);-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh;color:var(--paper);font:400 16px/1.45 var(--font);-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(120% 60% at 50% -10%,#27336A 0%,rgba(39,51,106,0) 70%) no-repeat var(--ink);
+  padding:calc(env(safe-area-inset-top) + 28px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 18px)}
+main{max-width:1040px;margin:0 auto}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:22px}
+h1{font:800 clamp(38px,11vw,56px)/.95 var(--font);letter-spacing:-.025em}
+h1 span{color:var(--gold)}
+#count{color:var(--muted);font-size:15px;padding-bottom:6px;white-space:nowrap}
+#list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.game{display:flex;flex-direction:column;height:100%;color:inherit;text-decoration:none;background:var(--panel);border:1px solid var(--line);
+  border-radius:22px;overflow:hidden;transition:transform .12s ease,border-color .12s ease}
+.game:active{transform:scale(.985)}
+.game:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (hover:hover){.game:hover{border-color:rgba(255,255,255,.34)}}
+.shot{position:relative;aspect-ratio:16/10;background:var(--c,#222B55);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot b{font:800 64px/1 var(--font);letter-spacing:-.03em;color:rgba(255,255,255,.3)}
+.tag{position:absolute;left:12px;top:12px;background:var(--gold);color:#1B1600;font:600 12.5px/1 var(--font);padding:7px 10px;border-radius:999px}
+.info{display:flex;align-items:center;gap:14px;padding:16px 16px 18px;flex:1}
+.info div{flex:1;min-width:0}
+h2{font:800 23px/1.1 var(--font);letter-spacing:-.01em;margin-bottom:5px}
+.info p{color:var(--muted);font-size:14.5px;line-height:1.4}
+.play{flex:none;background:var(--paper);color:var(--ink);font:600 15px/1 var(--font);padding:13px 18px;border-radius:999px}
+#note{color:var(--muted);font-size:14.5px;margin-top:22px;text-align:center}
+#note b{color:var(--paper);font-weight:600}
+@media (prefers-reduced-motion:reduce){.game{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Game<br><span>Room</span></h1>
+    <div id="count" aria-live="polite"></div>
+  </header>
+  <ul id="list"></ul>
+  <p id="note" hidden></p>
+  <noscript><p>The game list needs JavaScript turned on.</p></noscript>
+</main>
+<script>
+(() => {
+'use strict';
+const list = document.getElementById('list'), note = document.getElementById('note'), count = document.getElementById('count');
+const LAST = 'gameroom.last';
+let last = null;
+try { last = localStorage.getItem(LAST); } catch (e) {}
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function initials(t) { return t.split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join(''); }
+
+function card(g) {
+  const li = el('li');
+  const a = el('a', 'game');
+  a.href = 'games/' + encodeURIComponent(g.file);
+  const shot = el('div', 'shot');
+  if (g.color) shot.style.setProperty('--c', g.color);
+  shot.appendChild(el('b', '', initials(g.title)));
+  if (g.thumb) {
+    const img = new Image();
+    img.alt = '';
+    img.loading = 'lazy';
+    img.onerror = () => img.remove();
+    img.src = 'games/' + encodeURIComponent(g.thumb);
+    shot.appendChild(img);
+  }
+  if (g.file === last) shot.appendChild(el('span', 'tag', 'Last played'));
+  const info = el('div', 'info'), text = el('div');
+  text.appendChild(el('h2', '', g.title));
+  if (g.blurb) text.appendChild(el('p', '', g.blurb));
+  info.appendChild(text);
+  info.appendChild(el('span', 'play', 'Play'));
+  a.append(shot, info);
+  a.addEventListener('click', () => { try { localStorage.setItem(LAST, g.file); } catch (e) {} });
+  li.appendChild(a);
+  return li;
+}
+
+fetch('games.json', { cache: 'no-store' })
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(games => {
+    if (!games.length) { note.textContent = 'No games here yet.'; note.hidden = false; return; }
+    count.textContent = games.length + (games.length === 1 ? ' game' : ' games');
+    games.forEach(g => list.appendChild(card(g)));
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    if (ios && !installed) {
+      note.innerHTML = 'For a full-screen app icon, tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>.';
+      note.hidden = false;
+    }
+  })
+  .catch(() => { note.textContent = 'The game list did not load. Check your connection and refresh.'; note.hidden = false; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Putt Lab</title>
+<meta name="description" content="Top-down mini golf practice on nine holes you can replay as often as you like, with sliders to tune the feel of the green.">
+<meta name="theme-color" content="#0D1226">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Floodlit night range: navy surround, bright turf, orange rails, yellow flag.
+     Layout: play stage on the left, scorecard and tuning rail on the right (a drawer on phones). */
+  --ink:#0D1226;
+  --panel:#161D3A;
+  --line:#2B3765;
+  --text:#ECF1FF;
+  --muted:#97A3CC;
+  --turf:#1FAE7B;
+  --rail:#FF8A4C;
+  --flag:#FFD23F;
+  --display:'Bricolage Grotesque',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --body:'Instrument Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--ink);color:var(--text);font:400 15px/1.45 var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:600 13px/1 var(--body);color:var(--text);background:transparent;border:1px solid var(--line);border-radius:9px;padding:10px 13px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--muted)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--flag);border-color:var(--flag);color:#1B1600}
+button.primary:hover{filter:brightness(1.07)}
+:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
+
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.brand{font:800 21px/1 var(--display);letter-spacing:-.01em}
+.brand i{font-style:normal;color:var(--flag)}
+#h-name{font-weight:600;white-space:nowrap}
+.stats{display:flex;gap:14px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats b{color:var(--text);font-weight:600}
+.grow{flex:1}
+header button{padding:8px 11px}
+
+main{flex:1;min-height:0;display:flex}
+#play{flex:1;min-width:0;display:flex;flex-direction:column}
+#stage{flex:1;min-height:220px;position:relative;overflow:hidden;margin:8px 16px 0;
+  background:radial-gradient(ellipse 70% 55% at 50% 0%,rgba(130,160,255,.13),transparent 70%)}
+#c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;cursor:crosshair;display:block}
+#hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:calc(100% - 24px);text-align:center;
+  background:rgba(13,18,38,.86);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--text);pointer-events:none}
+#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:calc(100% - 24px);text-align:center;
+  background:var(--text);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+#result{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(13,18,38,.55)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;width:min(320px,100%);text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.card h2{font:800 30px/1.05 var(--display);color:var(--flag);text-wrap:balance}
+.card p{margin-top:6px}
+.card .sub{color:var(--muted);font-size:13.5px}
+.card .row{display:flex;gap:8px;margin-top:16px}
+.card .row button{flex:1;padding:12px 10px}
+
+#bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 16px 14px}
+#readout{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+#panel{width:336px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:22px}
+#panel h2{font:800 17px/1.1 var(--display);display:flex;align-items:center;justify-content:space-between;gap:8px}
+#panel section{display:flex;flex-direction:column;gap:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:0;border-bottom:1px solid var(--line);text-align:right;font-weight:400}
+thead th{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 6px 6px}
+thead th:first-child,tbody th{text-align:left}
+td{padding:0 6px;width:52px}
+tbody th button{width:100%;text-align:left;border:0;border-radius:0;padding:9px 4px;font-weight:500;font-size:14px;display:flex;gap:10px;align-items:baseline}
+tbody th button .n{color:var(--muted);width:1ch;font-variant-numeric:tabular-nums}
+tbody tr.cur{background:rgba(255,210,63,.09)}
+tbody tr.cur th button{color:var(--flag)}
+tbody tr.cur th button .n{color:var(--flag)}
+tfoot td,tfoot th{border-bottom:0;padding:9px 6px 0;font-weight:600}
+tfoot th{text-align:left;padding-left:4px}
+.tune{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.tune label{font-size:13.5px}
+.tune output{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tune input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--flag);margin-bottom:6px}
+.check{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.check input{accent-color:var(--flag);width:16px;height:16px}
+.note{font-size:12.5px;color:var(--muted);max-width:65ch}
+kbd{font:600 11.5px/1 var(--body);border:1px solid var(--line);border-radius:5px;padding:2px 5px;color:var(--text)}
+#b-panel,#b-close{display:none}
+
+@media (max-width:880px){
+  #b-panel,#b-close{display:inline-block}
+  #panel{position:fixed;top:0;right:0;bottom:0;width:min(360px,100%);z-index:5;transform:translateX(100%);visibility:hidden;transition:transform .2s,visibility .2s;box-shadow:-20px 0 60px rgba(0,0,0,.5)}
+  body.open #panel{transform:none;visibility:visible}
+  #readout{margin-left:0;width:100%;order:9}
+  #bar button{flex:1}
+}
+@media (prefers-reduced-motion:reduce){#panel,#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Putt<i>Lab</i></div>
+    <div id="h-name">Hole 1 of 9</div>
+    <div class="stats"><span>Par <b id="h-par">2</b></span><span>Strokes <b id="h-strokes">0</b></span><span>Best <b id="h-best">–</b></span></div>
+    <div class="grow"></div>
+    <button type="button" id="b-sound" aria-pressed="true">Sound on</button>
+    <button type="button" id="b-panel">Scorecard</button>
+    <button type="button" id="b-hub">All games</button>
+  </header>
+  <main>
+    <div id="play">
+      <div id="stage">
+        <canvas id="c" aria-label="Mini golf hole. Drag back and release to putt, or use the arrow keys and Space."></canvas>
+        <div id="hint">Drag back anywhere and release to putt. Arrow keys and Space work too.</div>
+        <div id="toast" role="status" aria-live="polite"></div>
+        <div id="result" hidden>
+          <div class="card" role="dialog" aria-labelledby="r-title">
+            <h2 id="r-title">Par</h2>
+            <p id="r-line"></p>
+            <p class="sub" id="r-sub"></p>
+            <div class="row">
+              <button type="button" id="r-replay">Replay hole</button>
+              <button type="button" class="primary" id="r-next">Next hole</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="bar">
+        <button type="button" id="b-prev" aria-label="Previous hole">Prev</button>
+        <button type="button" id="b-restart" aria-label="Restart this hole">Restart</button>
+        <button type="button" id="b-undo" aria-label="Undo last shot">Undo</button>
+        <button type="button" id="b-next" aria-label="Next hole">Next</button>
+        <div id="readout">Power – · Aim –</div>
+      </div>
+    </div>
+    <aside id="panel" aria-label="Scorecard and tuning">
+      <section>
+        <h2>Scorecard <button type="button" id="b-close">Close</button></h2>
+        <table>
+          <thead><tr><th scope="col">Hole</th><th scope="col">Par</th><th scope="col">Round</th><th scope="col">Best</th></tr></thead>
+          <tbody id="card"></tbody>
+          <tfoot><tr><th scope="row">Total</th><td id="t-par"></td><td id="t-round"></td><td id="t-best"></td></tr></tfoot>
+        </table>
+        <button type="button" id="b-newround">Start a new round</button>
+      </section>
+      <section>
+        <h2>Tuning</h2>
+        <p class="note">Set the feel of the green. Changes apply to the next shot and are remembered on this device.</p>
+        <div class="tune">
+          <label for="t-friction">Green friction</label><output id="o-friction" for="t-friction"></output>
+          <input type="range" id="t-friction" min="0.4" max="2.2" step="0.05">
+          <label for="t-bounce">Wall bounce</label><output id="o-bounce" for="t-bounce"></output>
+          <input type="range" id="t-bounce" min="0.3" max="1" step="0.01">
+          <label for="t-power">Full-power shot speed</label><output id="o-power" for="t-power"></output>
+          <input type="range" id="t-power" min="400" max="1200" step="10">
+          <label for="t-cup">Cup forgiveness</label><output id="o-cup" for="t-cup"></output>
+          <input type="range" id="t-cup" min="120" max="600" step="10">
+          <label for="t-guide">Aim guide length</label><output id="o-guide" for="t-guide"></output>
+          <input type="range" id="t-guide" min="0" max="1" step="0.05">
+        </div>
+        <label class="check" for="t-mirror"><input type="checkbox" id="t-mirror"> Mirror every hole left to right</label>
+        <button type="button" id="b-reset">Reset tuning to defaults</button>
+      </section>
+      <section>
+        <h2>Keys</h2>
+        <p class="note"><kbd>←</kbd> <kbd>→</kbd> aim, <kbd>↑</kbd> <kbd>↓</kbd> power, hold <kbd>Shift</kbd> for fine steps, <kbd>Space</kbd> putt. <kbd>R</kbd> restart, <kbd>Z</kbd> undo, <kbd>N</kbd> next, <kbd>P</kbd> previous.</p>
+        <p class="note">A hole where you used Undo does not count toward your best. Water costs one penalty stroke.</p>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* ================= CORE: geometry and physics, no DOM ================= */
+const W = 360, H = 600, BR = 6, CUP = 10.5, DT = 1 / 240, PULL = 120;
+const DEF = { friction: 1, bounce: 0.78, power: 760, cup: 300, guide: 0.5 };
+const P = { ...DEF };
+
+const R = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
+function blob(cx, cy, rx, ry, seed) {
+  const p = [], n = 22;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2;
+    const k = 1 + 0.09 * Math.sin(a * 3 + seed) + 0.05 * Math.sin(a * 5 + seed * 2.3);
+    p.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+  }
+  return p;
+}
+
+const HOLES = [
+  { name: 'Warm-up', par: 2, tee: [180, 490], cup: [180, 110], outline: R(120, 60, 240, 540) },
+  { name: 'Bank Shot', par: 2, tee: [110, 490], cup: [252, 138],
+    outline: [[60, 160], [120, 100], [300, 100], [300, 200], [160, 200], [160, 540], [60, 540]] },
+  { name: 'Bunker Row', par: 3, tee: [180, 490], cup: [180, 110], outline: R(70, 60, 290, 540),
+    blocks: [R(130, 285, 230, 305)], sand: [blob(110, 185, 34, 26, 1), blob(250, 205, 30, 24, 2)] },
+  { name: 'Pinball', par: 3, tee: [180, 490], cup: [180, 100], outline: R(80, 60, 280, 540),
+    bumpers: [[140, 340, 14], [220, 340, 14], [180, 260, 14], [125, 185, 13], [235, 185, 13]] },
+  { name: 'Pond', par: 3, tee: [180, 470], cup: [180, 130], outline: R(50, 80, 310, 520),
+    water: [blob(180, 300, 72, 48, 3)] },
+  { name: 'Side Hill', par: 3, tee: [180, 500], cup: [180, 100], outline: R(90, 50, 270, 550),
+    slopes: [{ poly: R(90, 330, 270, 420), ax: 170, ay: 0 }, { poly: R(90, 180, 270, 270), ax: -170, ay: 0 }] },
+  { name: 'Turnstile', par: 3, tee: [180, 500], cup: [180, 100], outline: R(100, 50, 260, 550),
+    spinners: [{ x: 180, y: 290, len: 62, w: 1.4 }] },
+  { name: 'Switchback', par: 4, tee: [270, 490], cup: [90, 95], outline: R(50, 50, 310, 550),
+    blocks: [R(50, 394, 220, 406), R(140, 264, 310, 276), R(50, 144, 220, 156)] },
+  { name: 'Gauntlet', par: 4, tee: [180, 520], cup: [180, 78],
+    outline: [[120, 560], [240, 560], [240, 430], [310, 360], [310, 210], [240, 140], [240, 50], [120, 50], [120, 140], [50, 210], [50, 360], [120, 430]],
+    blocks: [[[180, 245], [208, 285], [180, 325], [152, 285]]],
+    sand: [blob(256, 285, 28, 38, 4)], water: [blob(104, 285, 26, 36, 5)],
+    sliders: [{ poly: R(158, 118, 202, 128), dx: 22, w: 1.6 }] },
+];
+
+function zone(poly, seed) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const dots = []; let s = seed * 9301 + 49297;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < 46; i++) dots.push(x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0));
+  return { poly, bb: [x0, y0, x1, y1], dots };
+}
+
+function build(def, mirror) {
+  const mx = x => mirror ? W - x : x;
+  const mp = poly => poly.map(([x, y]) => [mx(x), y]);
+  const L = {
+    name: def.name, par: def.par,
+    tee: [mx(def.tee[0]), def.tee[1]], cup: [mx(def.cup[0]), def.cup[1]],
+    outline: mp(def.outline),
+    blocks: (def.blocks || []).map(mp),
+    sand: (def.sand || []).map((p, i) => zone(mp(p), i + 3)),
+    water: (def.water || []).map((p, i) => zone(mp(p), i + 11)),
+    slopes: (def.slopes || []).map((s, i) => ({ ...zone(mp(s.poly), i), ax: mirror ? -s.ax : s.ax, ay: s.ay })),
+    bumpers: (def.bumpers || []).map(b => ({ x: mx(b[0]), y: b[1], r: b[2], hit: 0 })),
+    spinners: (def.spinners || []).map(s => ({ x: mx(s.x), y: s.y, len: s.len, w: mirror ? -s.w : s.w })),
+    sliders: (def.sliders || []).map(s => ({ poly: mp(s.poly), dx: mirror ? -s.dx : s.dx, w: s.w })),
+    segs: [],
+  };
+  for (const p of [L.outline, ...L.blocks])
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) L.segs.push(p[j][0], p[j][1], p[i][0], p[i][1]);
+  return L;
+}
+
+function inPoly(p, x, y) {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const xi = p[i][0], yi = p[i][1], xj = p[j][0], yj = p[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+/* Ball against a segment of half-thickness th. The wall may move: (svx,svy) is a
+   linear velocity, sw an angular velocity about (spx,spy). Returns impact speed. */
+function hitSeg(b, ax, ay, bx, by, th, e, svx, svy, sw, spx, spy) {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  let u = l2 ? ((b.x - ax) * dx + (b.y - ay) * dy) / l2 : 0;
+  u = u < 0 ? 0 : u > 1 ? 1 : u;
+  const cx = ax + dx * u, cy = ay + dy * u;
+  let nx = b.x - cx, ny = b.y - cy;
+  const d2 = nx * nx + ny * ny, rad = BR + th;
+  if (d2 >= rad * rad) return 0;
+  let d = Math.sqrt(d2);
+  if (d < 1e-6) { d = Math.sqrt(l2) || 1; nx = -dy / d; ny = dx / d; } else { nx /= d; ny /= d; }
+  b.x = cx + nx * rad; b.y = cy + ny * rad;
+  const wvx = svx - sw * (cy - spy), wvy = svy + sw * (cx - spx);
+  const rvx = b.vx - wvx, rvy = b.vy - wvy, vn = rvx * nx + rvy * ny;
+  if (vn < 0) {
+    b.vx = rvx - (1 + e) * vn * nx + wvx;
+    b.vy = rvy - (1 + e) * vn * ny + wvy;
+    return -vn;
+  }
+  return 0;
+}
+
+function movers(b, L, t) {
+  let hit = 0; const e = P.bounce;
+  for (const s of L.spinners) {
+    const a = s.w * t, cx = Math.cos(a) * s.len, cy = Math.sin(a) * s.len;
+    hit = Math.max(hit, hitSeg(b, s.x - cx, s.y - cy, s.x + cx, s.y + cy, 4, e, 0, 0, s.w, s.x, s.y));
+  }
+  for (const s of L.sliders) {
+    const off = s.dx * Math.sin(s.w * t), vx = s.dx * s.w * Math.cos(s.w * t), p = s.poly;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+      hit = Math.max(hit, hitSeg(b, p[j][0] + off, p[j][1], p[i][0] + off, p[i][1], 0, e, vx, 0, 0, 0, 0));
+  }
+  return hit;
+}
+
+/* One physics step. Returns 0 rolling, 1 holed, 2 in water.
+   live=false is the aim preview: no moving obstacles, no side effects on the level. */
+function step(b, dt, L, t, live) {
+  let fr = P.friction; b.slope = false; b.near = false; b.hit = 0; b.bump = false;
+  for (const z of L.sand) if (inPoly(z.poly, b.x, b.y)) { fr *= 4.5; break; }
+  for (const s of L.slopes) if (inPoly(s.poly, b.x, b.y)) { b.vx += s.ax * dt; b.vy += s.ay * dt; b.slope = true; }
+  let sp = Math.hypot(b.vx, b.vy);
+  if (sp > 0) { const ns = Math.max(0, sp - (0.7 * sp + 40) * fr * dt); b.vx *= ns / sp; b.vy *= ns / sp; }
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  const sg = L.segs, e = P.bounce;
+  for (let i = 0; i < sg.length; i += 4) b.hit = Math.max(b.hit, hitSeg(b, sg[i], sg[i + 1], sg[i + 2], sg[i + 3], 0, e, 0, 0, 0, 0, 0));
+  if (live) b.hit = Math.max(b.hit, movers(b, L, t));
+  for (const bm of L.bumpers) {
+    const dx = b.x - bm.x, dy = b.y - bm.y, rad = BR + bm.r, d2 = dx * dx + dy * dy;
+    if (d2 < rad * rad) {
+      const d = Math.sqrt(d2) || 1, nx = dx / d, ny = dy / d;
+      b.x = bm.x + nx * rad; b.y = bm.y + ny * rad;
+      const vn = b.vx * nx + b.vy * ny;
+      if (vn < 0) { const out = Math.max(-vn, 240); b.vx += (out - vn) * nx; b.vy += (out - vn) * ny; b.bump = true; if (live) bm.hit = 0.18; }
+    }
+  }
+  const cx = L.cup[0] - b.x, cy = L.cup[1] - b.y, d = Math.hypot(cx, cy);
+  if (d < CUP) {
+    b.near = true;
+    if (Math.hypot(b.vx, b.vy) < P.cup && d < CUP * 0.85) return 1;
+    if (d > 0.01) { b.vx += cx / d * 700 * dt; b.vy += cy / d * 700 * dt; }
+  }
+  for (const z of L.water) if (inPoly(z.poly, b.x, b.y)) return 2;
+  return 0;
+}
+/*UI*/
+/* ================= GAME: state, input, drawing ================= */
+const $ = id => document.getElementById(id);
+const KEY = 'puttlab.v1';
+const store = { best: [], mirror: false, sound: true, seen: false };
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) { Object.assign(store, { best: s.best || [], mirror: !!s.mirror, sound: s.sound !== false, seen: !!s.seen }); Object.assign(P, s.P || {}); }
+} catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ ...store, P })); } catch (e) {} }
+
+const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv = $('c'), ctx = cv.getContext('2d'), stage = $('stage');
+const S = { hi: 0, L: null, ball: { x: 0, y: 0, vx: 0, vy: 0 }, mode: 'aim', strokes: 0, hist: [], rest: { x: 0, y: 0 },
+  usedUndo: false, round: [], t: 0, aim: null, lastAim: null, drag: null, trace: [], tr: 0, stallT: 0, stallD: 0, sinkT: 0 };
+
+/* ---- sound ---- */
+let AC = null, lastTick = 0;
+function audio() {
+  if (!store.sound) return;
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; }
+}
+function tone(f0, f1, dur, type, vol, delay) {
+  if (!store.sound || !AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + (delay || 0);
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+
+/* ---- helpers ---- */
+const rel = n => n === 0 ? 'E' : n > 0 ? '+' + n : '−' + (-n);
+function scoreName(st, par) {
+  if (st === 1) return 'Hole in one';
+  const d = st - par;
+  return d <= -3 ? 'Albatross' : d === -2 ? 'Eagle' : d === -1 ? 'Birdie' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : d === 3 ? 'Triple bogey' : d + ' over par';
+}
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+/* ---- flow ---- */
+function placeBall(x, y) { const b = S.ball; b.x = x; b.y = y; b.vx = 0; b.vy = 0; S.rest = { x, y }; }
+function loadHole(i) {
+  S.hi = (i + HOLES.length) % HOLES.length;
+  S.L = build(HOLES[S.hi], store.mirror);
+  placeBall(S.L.tee[0], S.L.tee[1]);
+  S.strokes = 0; S.hist = []; S.usedUndo = false; S.trace = []; S.mode = 'aim'; S.aim = null; S.lastAim = null; S.drag = null;
+  $('result').hidden = true;
+  ui();
+}
+function shoot(ang, pow) {
+  if (S.mode !== 'aim') return;
+  const b = S.ball;
+  S.hist.push({ x: b.x, y: b.y, strokes: S.strokes });
+  S.rest = { x: b.x, y: b.y };
+  S.strokes++;
+  b.vx = Math.cos(ang) * pow * P.power; b.vy = Math.sin(ang) * pow * P.power;
+  S.lastAim = { ang, pow }; S.aim = null; S.mode = 'roll'; S.trace = [b.x, b.y]; S.tr = 0; S.stallT = 0; S.stallD = 0;
+  tone(170, 90, 0.09, 'triangle', 0.22 + pow * 0.2);
+  if (!store.seen) { store.seen = true; save(); }
+  $('hint').hidden = true;
+  ui();
+}
+function settle() {
+  const b = S.ball; b.vx = 0; b.vy = 0; S.rest = { x: b.x, y: b.y }; S.mode = 'aim'; ui();
+}
+function undo() {
+  if (S.mode !== 'aim' || !S.hist.length) return;
+  const h = S.hist.pop();
+  placeBall(h.x, h.y); S.strokes = h.strokes; S.aim = null;
+  if (!S.usedUndo) toast('Shot undone. This hole will not count toward your best.');
+  S.usedUndo = true; ui();
+}
+function finish() {
+  S.mode = 'done';
+  const par = S.L.par, st = S.strokes, old = store.best[S.hi];
+  S.round[S.hi] = st;
+  let line2;
+  if (S.usedUndo) line2 = 'Undo used, so no best recorded.';
+  else if (old == null || st < old) { store.best[S.hi] = st; save(); line2 = old == null ? 'First best recorded.' : 'New best, down from ' + old + '.'; }
+  else line2 = 'Your best here is ' + old + '.';
+  let tot = 0, tp = 0, n = 0;
+  S.round.forEach((v, i) => { if (v != null) { tot += v; tp += HOLES[i].par; n++; } });
+  $('r-title').textContent = scoreName(st, par);
+  $('r-line').textContent = st + (st === 1 ? ' stroke' : ' strokes') + ' on a par ' + par;
+  $('r-sub').textContent = line2 + ' Round: ' + tot + ' through ' + n + (n === 1 ? ' hole' : ' holes') + ' (' + rel(tot - tp) + ').';
+  $('r-next').textContent = S.hi < HOLES.length - 1 ? 'Next hole' : 'Back to hole 1';
+  $('result').hidden = false;
+  $('r-next').focus({ preventScroll: true });
+  ui();
+}
+
+function tick() {
+  S.t += DT;
+  const L = S.L, b = S.ball;
+  for (const bm of L.bumpers) if (bm.hit > 0) bm.hit -= DT;
+  if (S.mode === 'roll') {
+    const r = step(b, DT, L, S.t, true);
+    const sp = Math.hypot(b.vx, b.vy);
+    S.tr += sp * DT; if (S.tr >= 7) { S.tr = 0; S.trace.push(b.x, b.y); }
+    if (b.bump) tone(880, 1320, 0.08, 'sine', 0.16);
+    else if (b.hit > 30 && S.t - lastTick > 0.04) { lastTick = S.t; tone(420, 300, 0.035, 'square', Math.min(0.12, 0.02 + b.hit / 5000)); }
+    if (r === 1) { S.mode = 'sink'; S.sinkT = 0; tone(520, 780, 0.1, 'sine', 0.22); tone(780, 1170, 0.16, 'sine', 0.2, 0.1); return; }
+    if (r === 2) {
+      S.strokes++; placeBall(S.rest.x, S.rest.y); S.mode = 'aim';
+      tone(380, 110, 0.28, 'sine', 0.2); toast('Splash. One penalty stroke, ball replaced.'); ui(); return;
+    }
+    if (!inPoly(L.outline, b.x, b.y)) { placeBall(S.rest.x, S.rest.y); S.mode = 'aim'; toast('Out of bounds. Ball replaced, no penalty.'); ui(); return; }
+    S.stallT += DT; S.stallD += sp * DT;
+    if ((sp < 5 && !b.slope && !b.near) || (S.stallT >= 0.5 && S.stallD < 1.5)) settle();
+    else if (S.stallT >= 0.5) { S.stallT = 0; S.stallD = 0; }
+  } else if (S.mode === 'aim') {
+    if (L.spinners.length || L.sliders.length) {
+      movers(b, L, S.t);
+      if (Math.hypot(b.vx, b.vy) > 1) { S.mode = 'roll'; S.drag = null; S.aim = null; S.trace = []; S.stallT = 0; S.stallD = 0; ui(); }
+    }
+  } else if (S.mode === 'sink') {
+    S.sinkT += DT;
+    const k = Math.min(1, DT * 22);
+    b.x += (L.cup[0] - b.x) * k; b.y += (L.cup[1] - b.y) * k;
+    if (S.sinkT >= 0.3) finish();
+  }
+}
+
+/* ---- UI ---- */
+const fmt = {
+  friction: v => v.toFixed(2) + '×', bounce: v => Math.round(v * 100) + '%',
+  power: v => Math.round(v / DEF.power * 100) + '%', cup: v => Math.round(v / DEF.cup * 100) + '%',
+  guide: v => v === 0 ? 'Off' : Math.round(v * 100) + '%',
+};
+function syncTune() {
+  for (const k in fmt) { $('t-' + k).value = P[k]; $('o-' + k).textContent = fmt[k](+P[k]); }
+  $('t-mirror').checked = store.mirror;
+}
+function readout() {
+  const a = S.aim || S.lastAim;
+  if (!a) { $('readout').textContent = 'Power – · Aim –'; return; }
+  const deg = Math.atan2(Math.cos(a.ang), -Math.sin(a.ang)) * 180 / Math.PI;
+  $('readout').textContent = (S.aim ? '' : 'Last shot: ') + 'Power ' + Math.round(a.pow * 100) + '% · Aim ' + (deg < 0 ? '−' : '+') + Math.abs(deg).toFixed(1) + '°';
+}
+function ui() {
+  const d = HOLES[S.hi], best = store.best[S.hi];
+  $('h-name').textContent = 'Hole ' + (S.hi + 1) + ' of ' + HOLES.length + ' · ' + d.name;
+  $('h-par').textContent = d.par; $('h-strokes').textContent = S.strokes; $('h-best').textContent = best == null ? '–' : best;
+  $('b-undo').disabled = S.mode !== 'aim' || !S.hist.length;
+  $('b-sound').textContent = store.sound ? 'Sound on' : 'Sound off';
+  $('b-sound').setAttribute('aria-pressed', String(store.sound));
+  let h = '', tr = 0, tb = 0, nb = 0, nr = 0, tp = 0;
+  HOLES.forEach((x, i) => {
+    const sc = S.round[i], b = store.best[i];
+    tp += x.par; if (sc != null) { tr += sc; nr++; } if (b != null) { tb += b; nb++; }
+    h += '<tr' + (i === S.hi ? ' class="cur"' : '') + '><th scope="row"><button type="button" data-h="' + i + '"><span class="n">' + (i + 1) + '</span>' + x.name +
+      '</button></th><td>' + x.par + '</td><td>' + (sc == null ? '–' : sc) + '</td><td>' + (b == null ? '–' : b) + '</td></tr>';
+  });
+  $('card').innerHTML = h;
+  $('t-par').textContent = tp; $('t-round').textContent = nr ? tr : '–'; $('t-best').textContent = nb === HOLES.length ? tb : '–';
+  readout();
+}
+
+function fit() {
+  const r = stage.getBoundingClientRect();
+  const k = Math.max(0.2, Math.min(r.width / W, r.height / H));
+  const cw = Math.floor(W * k), ch = Math.floor(H * k), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+}
+
+/* ---- input ---- */
+function pt(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+cv.addEventListener('pointerdown', e => {
+  audio();
+  if (S.mode !== 'aim') return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  const p = pt(e); S.drag = { id: e.pointerId, sx: p.x, sy: p.y }; S.aim = null; readout();
+});
+cv.addEventListener('pointermove', e => {
+  if (!S.drag || e.pointerId !== S.drag.id) return;
+  const p = pt(e), dx = S.drag.sx - p.x, dy = S.drag.sy - p.y, len = Math.hypot(dx, dy);
+  S.aim = len < 8 ? null : { ang: Math.atan2(dy, dx), pow: Math.min(1, len / PULL) };
+  readout();
+});
+function endDrag(e, fire) {
+  if (!S.drag || e.pointerId !== S.drag.id) return;
+  S.drag = null; const a = S.aim; S.aim = null;
+  if (fire && a) shoot(a.ang, a.pow); else readout();
+}
+cv.addEventListener('pointerup', e => endDrag(e, true));
+cv.addEventListener('pointercancel', e => endDrag(e, false));
+
+document.addEventListener('keydown', e => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k === 'Escape') { document.body.classList.remove('open'); S.drag = null; S.aim = null; readout(); return; }
+  if (k.indexOf('Arrow') === 0) {
+    if (S.mode !== 'aim' || S.drag) return;
+    e.preventDefault(); audio();
+    if (!S.aim) S.aim = S.lastAim ? { ...S.lastAim } : { ang: Math.atan2(S.L.cup[1] - S.ball.y, S.L.cup[0] - S.ball.x), pow: 0.5 };
+    else {
+      const da = (e.shiftKey ? 0.25 : 2) * Math.PI / 180, dp = e.shiftKey ? 0.01 : 0.05;
+      if (k === 'ArrowLeft') S.aim.ang -= da; else if (k === 'ArrowRight') S.aim.ang += da;
+      else if (k === 'ArrowUp') S.aim.pow = Math.min(1, S.aim.pow + dp); else S.aim.pow = Math.max(0.03, S.aim.pow - dp);
+    }
+    readout(); return;
+  }
+  if (k === ' ' || k === 'Enter') {
+    if (tag === 'BUTTON') return;
+    if (S.mode === 'aim' && S.aim && !S.drag) { e.preventDefault(); audio(); shoot(S.aim.ang, S.aim.pow); }
+    return;
+  }
+  const c = k.toLowerCase();
+  if (c === 'r') loadHole(S.hi); else if (c === 'z' || c === 'u') undo(); else if (c === 'n') loadHole(S.hi + 1); else if (c === 'p') loadHole(S.hi - 1);
+});
+
+$('b-prev').onclick = () => loadHole(S.hi - 1);
+$('b-next').onclick = () => loadHole(S.hi + 1);
+$('b-restart').onclick = () => loadHole(S.hi);
+$('b-undo').onclick = undo;
+$('r-replay').onclick = () => loadHole(S.hi);
+$('r-next').onclick = () => loadHole(S.hi + 1);
+$('b-sound').onclick = () => { store.sound = !store.sound; save(); audio(); ui(); };
+$('b-hub').onclick = () => { location.href = '../'; };
+$('b-panel').onclick = () => document.body.classList.toggle('open');
+$('b-close').onclick = () => document.body.classList.remove('open');
+$('b-newround').onclick = () => { S.round = []; document.body.classList.remove('open'); loadHole(0); toast('New round started.'); };
+$('card').addEventListener('click', e => {
+  const b = e.target.closest('button[data-h]'); if (!b) return;
+  document.body.classList.remove('open'); loadHole(+b.dataset.h);
+});
+for (const k in fmt) $('t-' + k).addEventListener('input', e => { P[k] = +e.target.value; $('o-' + k).textContent = fmt[k](P[k]); save(); });
+$('t-mirror').addEventListener('change', e => { store.mirror = e.target.checked; save(); loadHole(S.hi); });
+$('b-reset').onclick = () => { Object.assign(P, DEF); save(); syncTune(); };
+
+/* ---- drawing ---- */
+const C = { turf: '#1FAE7B', rail: '#FF8A4C', railEdge: '#C9602B', flag: '#FFD23F', sand: '#F0D79A', water: '#2F9BF0' };
+function path(p, ox) {
+  ox = ox || 0; ctx.beginPath(); ctx.moveTo(p[0][0] + ox, p[0][1]);
+  for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0] + ox, p[i][1]);
+  ctx.closePath();
+}
+function preview(a) {
+  const max = P.guide * 520, pts = [];
+  if (max <= 0) return pts;
+  const b = { x: S.ball.x, y: S.ball.y, vx: Math.cos(a.ang) * a.pow * P.power, vy: Math.sin(a.ang) * a.pow * P.power };
+  let dist = 0, acc = 0;
+  for (let n = 0; n < 2600 && dist < max; n++) {
+    const r = step(b, DT, S.L, 0, false), sp = Math.hypot(b.vx, b.vy);
+    dist += sp * DT; acc += sp * DT;
+    if (acc >= 9) { acc = 0; pts.push(b.x, b.y, dist / max); }
+    if (r || (sp < 5 && !b.slope && !b.near)) break;
+  }
+  return pts;
+}
+function draw() {
+  const k = cv.width / W, L = S.L, b = S.ball, t = S.t, at = RM ? 0 : t;
+  ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+
+  ctx.save(); ctx.translate(0, 6); path(L.outline); ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 16; ctx.stroke(); ctx.restore();
+  path(L.outline); ctx.strokeStyle = C.rail; ctx.lineWidth = 16; ctx.stroke();
+  ctx.fillStyle = C.turf; ctx.fill();
+
+  ctx.save(); path(L.outline); ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,.055)';
+  for (let y = 0; y < H; y += 48) ctx.fillRect(0, y, W, 24);
+  for (const s of L.slopes) {
+    ctx.save(); path(s.poly); ctx.fillStyle = 'rgba(0,30,40,.16)'; ctx.fill(); ctx.clip();
+    const m = Math.hypot(s.ax, s.ay) || 1, ux = s.ax / m, uy = s.ay / m, o = (at * 26) % 30;
+    ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 2;
+    for (let gx = s.bb[0] - 30; gx < s.bb[2] + 30; gx += 30) for (let gy = s.bb[1] - 15; gy < s.bb[3] + 30; gy += 30) {
+      const px = gx + ux * o, py = gy + uy * o;
+      ctx.beginPath(); ctx.moveTo(px - ux * 5 - uy * 5, py - uy * 5 + ux * 5); ctx.lineTo(px + ux * 4, py + uy * 4); ctx.lineTo(px - ux * 5 + uy * 5, py - uy * 5 - ux * 5); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  for (const z of L.sand) {
+    ctx.save(); path(z.poly); ctx.fillStyle = C.sand; ctx.fill(); ctx.clip();
+    ctx.fillStyle = 'rgba(150,110,40,.35)';
+    for (let i = 0; i < z.dots.length; i += 2) ctx.fillRect(z.dots[i], z.dots[i + 1], 1.6, 1.6);
+    ctx.restore();
+    path(z.poly); ctx.strokeStyle = 'rgba(120,90,30,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  for (const z of L.water) {
+    ctx.save(); path(z.poly); ctx.fillStyle = C.water; ctx.fill(); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5;
+    const hh = z.bb[3] - z.bb[1], ww = z.bb[2] - z.bb[0];
+    for (let i = 0; i < 6; i++) {
+      const y = z.bb[1] + ((i * hh / 6 + at * 7) % hh), x = z.bb[0] + ((i * 37) % Math.max(1, ww - 30));
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 7, y - 4, x + 14, y); ctx.quadraticCurveTo(x + 21, y + 4, x + 28, y); ctx.stroke();
+    }
+    ctx.restore();
+    path(z.poly); ctx.strokeStyle = 'rgba(10,60,120,.45)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  path(L.outline); ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.restore();
+
+  for (const p of L.blocks) { path(p); ctx.fillStyle = C.rail; ctx.fill(); ctx.strokeStyle = C.railEdge; ctx.lineWidth = 1.5; ctx.stroke(); }
+  for (const s of L.sliders) { path(s.poly, s.dx * Math.sin(s.w * t)); ctx.fillStyle = C.flag; ctx.fill(); ctx.strokeStyle = '#B08A00'; ctx.lineWidth = 1.5; ctx.stroke(); }
+
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(L.tee[0] - 13, L.tee[1] - 5, 26, 10);
+
+  const cx = L.cup[0], cy = L.cup[1];
+  ctx.beginPath(); ctx.arc(cx, cy, CUP, 0, 7); ctx.fillStyle = '#06101A'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.globalAlpha = Math.hypot(b.x - cx, b.y - cy) < 34 ? 0.3 : 1;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - 32); ctx.strokeStyle = '#F4F6FF'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy - 32); ctx.lineTo(cx + 17, cy - 26); ctx.lineTo(cx, cy - 20); ctx.closePath(); ctx.fillStyle = C.flag; ctx.fill();
+  ctx.globalAlpha = 1;
+
+  for (const bm of L.bumpers) {
+    const g = bm.hit > 0 ? 1 + bm.hit * 1.2 : 1;
+    ctx.beginPath(); ctx.arc(bm.x, bm.y, bm.r * g, 0, 7); ctx.fillStyle = bm.hit > 0 ? '#FFFFFF' : C.flag; ctx.fill();
+    ctx.strokeStyle = '#B08A00'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(bm.x, bm.y, bm.r * 0.45, 0, 7); ctx.fillStyle = C.rail; ctx.fill();
+  }
+  for (const s of L.spinners) {
+    const a = s.w * t, dx = Math.cos(a) * s.len, dy = Math.sin(a) * s.len;
+    ctx.beginPath(); ctx.moveTo(s.x - dx, s.y - dy); ctx.lineTo(s.x + dx, s.y + dy); ctx.strokeStyle = C.flag; ctx.lineWidth = 8; ctx.stroke();
+    ctx.beginPath(); ctx.arc(s.x, s.y, 7, 0, 7); ctx.fillStyle = C.rail; ctx.fill(); ctx.strokeStyle = C.railEdge; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  ctx.fillStyle = 'rgba(255,255,255,.3)';
+  for (let i = 0; i < S.trace.length; i += 2) { ctx.beginPath(); ctx.arc(S.trace[i], S.trace[i + 1], 1.3, 0, 7); ctx.fill(); }
+
+  if (S.mode === 'aim' && S.aim) {
+    const a = S.aim, ux = Math.cos(a.ang), uy = Math.sin(a.ang);
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - ux * (10 + a.pow * 46), b.y - uy * (10 + a.pow * 46));
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2.5; ctx.stroke();
+    const pts = preview(a);
+    if (pts.length) {
+      for (let i = 0; i < pts.length; i += 3) { ctx.globalAlpha = 0.95 - pts[i + 2] * 0.75; ctx.beginPath(); ctx.arc(pts[i], pts[i + 1], 2, 0, 7); ctx.fillStyle = C.flag; ctx.fill(); }
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.beginPath(); ctx.moveTo(b.x + ux * 10, b.y + uy * 10); ctx.lineTo(b.x + ux * 30, b.y + uy * 30); ctx.strokeStyle = C.flag; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(b.x, b.y, 12.5, -Math.PI / 2, -Math.PI / 2 + a.pow * Math.PI * 2); ctx.strokeStyle = C.flag; ctx.lineWidth = 2.5; ctx.stroke();
+  } else if (S.mode === 'aim') {
+    const pr = 11 + (RM ? 0 : Math.sin(t * 4) * 1.5);
+    ctx.beginPath(); ctx.arc(b.x, b.y, pr, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  if (S.mode !== 'done') {
+    const sc = S.mode === 'sink' ? Math.max(0, 1 - S.sinkT / 0.3) : 1;
+    ctx.beginPath(); ctx.arc(b.x + 1, b.y + 2, BR * sc, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x, b.y, BR * sc, 0, 7); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x - 1.6 * sc, b.y - 1.8 * sc, 2 * sc, 0, 7); ctx.fillStyle = 'rgba(200,215,255,.9)'; ctx.fill();
+  }
+}
+
+/* ---- loop ---- */
+let lastT = 0, accT = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000 || 0); lastT = now; accT += dt;
+  while (accT >= DT) { tick(); accT -= DT; }
+  draw(); requestAnimationFrame(frame);
+}
+if (store.seen) $('hint').hidden = true;
+syncTune(); loadHole(0); fit();
+if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); else addEventListener('resize', fit);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
