@@ -7,24 +7,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dot Ball">
-<meta name="theme-color" content="#0E3324">
+<meta name="theme-color" content="#0E2219">
 <title>Dot Ball</title>
 <meta name="description" content="Cricket from above, played with dots. Flick to time your shots and judge the run, then pick a bowler, land it on a length and defend your total.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* Type: Outfit throughout, the same face as the rest of the room.
-     Colour: mown green field, straw pitch, gold for your side, cream for theirs, a cricket-ball red ball.
-     Layout: full-screen field on a canvas; score, buttons and menus sit over it as glass panels. */
-  --ink:#0B2419;
-  --paper:#FFFFFF;
-  --muted:rgba(255,255,255,.74);
-  --accent:#FF5A6E;
-  --gold:#FFD23F;
-  --glass:rgba(7,26,18,.78);
-  --font:'Outfit',ui-rounded,system-ui,-apple-system,'Segoe UI',sans-serif;
+  /* Type: Playfair Display for names, scores and calls; Lora for everything that is read.
+     Colour: pavilion green, the cream of flannels and scorebook paper, old gold for your side and for rules, a dark cherry ball.
+     Layout: full-screen field on a canvas; the scoreboard, cards and buttons sit over it like painted boards. */
+  --ink:#0E2219;
+  --paper:#F3ECD8;
+  --muted:rgba(243,236,216,.76);
+  --accent:#D9604F;
+  --gold:#DDB65A;
+  --glass:rgba(12,29,21,.92);
+  --rule:rgba(221,182,90,.42);
+  --font:'Lora',Georgia,'Times New Roman',serif;
+  --display:'Playfair Display',Georgia,'Times New Roman',serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -34,7 +36,7 @@ body{color:var(--paper);font:500 16px/1.4 var(--font);overflow:hidden;overscroll
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #probe{position:fixed;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);left:0;width:1px;pointer-events:none;visibility:hidden}
-button{font:700 17px/1 var(--font);color:var(--paper);background:var(--glass);border:1px solid rgba(255,255,255,.22);border-radius:16px;
+button{font:700 17px/1 var(--font);color:var(--paper);background:var(--glass);border:1px solid var(--rule);border-radius:10px;
   padding:0 20px;min-height:54px;cursor:pointer;touch-action:manipulation;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 button.primary{background:var(--paper);color:var(--ink);border-color:var(--paper)}
 button:active{transform:scale(.97)}
@@ -42,15 +44,16 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 /* The scoreboard: a broadcast-style strip. Team and total, overs, the chase; then the two batters, the bowler and this over. */
-#hud{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 8px);right:calc(env(safe-area-inset-right) + 8px);
-  background:linear-gradient(180deg,#182132,#0B1018);border-radius:10px;overflow:hidden;cursor:pointer;font-variant-numeric:tabular-nums;
-  box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.14)}
+#hud,#nethud{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 8px);right:calc(env(safe-area-inset-right) + 8px);
+  background:linear-gradient(180deg,#12281D,#0B1B14);border-radius:6px;overflow:hidden;cursor:pointer;font-variant-numeric:tabular-nums;
+  box-shadow:0 6px 18px rgba(0,0,0,.4),0 0 0 1px var(--rule),inset 0 0 0 3px #0B1B14,inset 0 0 0 4px rgba(221,182,90,.2)}
 .sb1{display:flex;align-items:stretch;height:38px;padding-right:46px}
-.sb1 .tm{display:flex;align-items:center;padding:0 11px;font:800 15px/1 var(--font);letter-spacing:.07em;background:var(--gold);color:#16130A}
-.sb1 .tm.them{background:#F4F0E4;color:#1B222C}
-.sb1 .sc{display:flex;align-items:center;padding:0 11px;font:800 25px/1 var(--font);letter-spacing:-.01em}
+.sb1 .tm{display:flex;align-items:center;padding:0 11px;font:800 15px/1 var(--display);letter-spacing:.07em;background:var(--gold);color:#1A1508}
+.sb1 .tm.them{background:var(--paper);color:var(--ink)}
+.sb1 .sc{display:flex;align-items:center;padding:0 11px;font:700 25px/1 var(--font);letter-spacing:.01em}
 .sb1 .ov{display:flex;align-items:baseline;align-self:center;gap:2px;padding:6px 9px;border-radius:6px;font:700 14px/1 var(--font);background:rgba(255,255,255,.1)}
 .sb1 .ov small{font-size:11px;font-weight:500;color:var(--muted)}
+.sb1 .ov #h-pp{margin-left:5px;font-weight:800;color:var(--gold);letter-spacing:.04em}
 .sb1 .ln{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;padding:0 4px 0 8px;font:700 11px/1.15 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--gold);text-align:right}
 .sb2{display:grid;grid-template-columns:1.12fr 1fr;border-top:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
 .sb2>div{padding:5px 9px 6px;min-width:0}
@@ -69,12 +72,17 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 #h-balls i.x{background:rgba(255,255,255,.3)}
 #h-balls i.e{padding:0;background:none;border:1.5px dashed rgba(255,255,255,.26)}
 
-#b-pause{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px);width:46px;min-height:38px;padding:0;border:0;border-radius:0 10px 0 0;
+#nethud{cursor:default;pointer-events:none}
+.nst{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);padding:6px 4px 7px;text-align:center}
+.nst b{display:block;font:700 18px/1.1 var(--font)}
+.nst span{font:500 10px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+#b-pause{z-index:2;position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px);width:46px;min-height:38px;padding:0;border:0;border-radius:0 6px 0 0;
   background:rgba(255,255,255,.1);-webkit-backdrop-filter:none;backdrop-filter:none;display:flex;align-items:center;justify-content:center;gap:4px}
 #b-pause i{display:block;width:4px;height:13px;border-radius:2px;background:var(--paper)}
 
 #pill{position:absolute;left:calc(env(safe-area-inset-left) + 10px);width:max-content;max-width:calc(100% - 118px);text-align:center;pointer-events:none;
-  background:var(--glass);border-radius:12px;padding:8px 14px 9px;font-size:14px;font-weight:700;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  background:var(--glass);border-radius:8px;padding:8px 14px 9px;font-size:14px;font-weight:700;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #meter{position:relative;display:block;width:128px;height:6px;border-radius:3px;margin:7px auto 0;
   background:linear-gradient(90deg,#FF5A6E 0,#FF9F43 22%,#3DDC84 40%,#3DDC84 60%,#FF9F43 78%,#FF5A6E 100%)}
 #meter em{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.5)}
@@ -85,7 +93,7 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 
 #call{position:absolute;left:50%;top:25%;transform:translateX(-50%);width:max-content;max-width:100%;padding:18px 34px 20px;text-align:center;pointer-events:none;
   background:radial-gradient(closest-side,rgba(4,18,11,.74),rgba(4,18,11,.5) 62%,rgba(4,18,11,0));text-shadow:0 2px 0 rgba(0,0,0,.3),0 3px 18px rgba(0,20,10,.7)}
-#call b{display:block;font:800 clamp(52px,17vw,84px)/.95 var(--font);letter-spacing:-.02em}
+#call b{display:block;font:900 clamp(52px,17vw,84px)/.95 var(--display);letter-spacing:0}
 #call.sm b{font-size:clamp(30px,9vw,44px)}
 #call span{display:block;margin-top:6px;font-size:16px;font-weight:700}
 #call.good b{color:var(--gold)}
@@ -94,7 +102,7 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 @keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
 
 #hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);text-align:center;text-wrap:balance;
-  background:var(--glass);border-radius:14px;padding:10px 16px;font-size:15px;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  background:var(--glass);border-radius:8px;padding:10px 16px;font-size:15px;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 
 #runbar,#batbar{position:absolute;left:calc(env(safe-area-inset-left) + 14px);right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;gap:10px}
 #runbar button{flex:1;min-height:68px;font-size:21px}
@@ -103,35 +111,50 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 
 /* the review after each ball in the nets */
 #review{position:absolute;left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 90px);
-  background:var(--glass);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:12px 12px 11px;font-size:12.5px;line-height:1.35;color:var(--muted);pointer-events:none;
+  background:var(--glass);border:1px solid var(--rule);border-radius:10px;padding:12px 12px 11px;font-size:12.5px;line-height:1.35;color:var(--muted);pointer-events:none;
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .rv1{display:flex;justify-content:space-between;gap:10px;margin-bottom:9px;font:700 11px/1.2 var(--font);letter-spacing:.07em;text-transform:uppercase}
 .rv1 b{color:var(--gold)}
 .rv2{display:grid;grid-template-columns:100px 1fr;gap:12px;align-items:start}
 #rv-map svg{display:block;width:100px;height:100px}
 .rvh{font:700 10px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
-.rvv{color:var(--paper);font-weight:700;font-size:14.5px;line-height:1.2}
+.rvh.g{color:#7CF0A8}
+.rv3{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.14)}
+.rvv{color:var(--paper);font-weight:700;font-size:14.5px;line-height:1.2;font-family:var(--display);letter-spacing:.01em}
 #rv-meter{position:relative;display:block;height:6px;border-radius:3px;margin:6px 0 5px;
   background:linear-gradient(90deg,#FF5A6E 0,#FF9F43 22%,#3DDC84 40%,#3DDC84 60%,#FF9F43 78%,#FF5A6E 100%)}
 #rv-meter em{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.5)}
-#rv-tsub{margin-bottom:8px}
-#rv-best{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.14)}
-#rv-best b{color:#7CF0A8}
+#rv-ideal{color:#7CF0A8}
+#fe-info em{font-style:normal;color:var(--gold)}
+#guide,#drills,#netpick{z-index:4}
+#rv-drill{margin:-3px 0 9px;font-weight:700;color:var(--paper)}
+#rv-drill.y{color:var(--gold)}
+#pk-pp{font-size:12.5px;margin-top:-6px}
+.dl{display:flex;flex-direction:column;gap:7px}
+.dl button{display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;min-height:58px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.08);font-size:15.5px}
+.dl button span{grid-column:1/3;font-size:12px;line-height:1.3;font-weight:500;color:var(--muted)}
+.dl button em{font:700 12px/1.3 var(--font);font-style:normal;color:var(--gold);white-space:nowrap}
+#batbar.n button{padding:0 12px;font-size:15px}
+.gt{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:1px;background:rgba(255,255,255,.14);border-radius:8px;overflow:hidden;font-size:12px;line-height:1.2}
+.gt div{background:#10261B;padding:8px 6px}
+.gt .h{font:700 10px/1.2 var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.gt .l{font-weight:700;white-space:nowrap}
+.gt .l i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 #batbar #b-ready{flex:1;font-size:20px}
 
 #bowlbar,#fedbar{position:absolute;left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);
-  background:var(--glass);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px;
+  background:var(--glass);border:1px solid var(--rule);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #fe-info{font-size:13.5px;line-height:1.35;color:var(--muted);text-align:center;min-height:56px;display:flex;align-items:center;justify-content:center}
 #fe-info span{text-wrap:balance}
 #fe-info b{color:var(--paper)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.chips button{min-height:40px;padding:0 12px;font-size:14px;border-radius:12px;background:rgba(255,255,255,.1)}
+.chips button{min-height:40px;padding:0 12px;font-size:14px;border-radius:8px;background:rgba(255,255,255,.1)}
 .chips button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 #bw-kinds{gap:5px}
 #bw-kinds button{padding:0 9px;font-size:13.5px}
 .row{display:flex;gap:8px}
-.row button{min-height:52px;padding:0 12px;font-size:14px;border-radius:14px;background:rgba(255,255,255,.1)}
+.row button{min-height:52px;padding:0 12px;font-size:14px;border-radius:8px;background:rgba(255,255,255,.1)}
 .row button.primary{flex:1;font-size:18px;background:var(--paper)}
 
 /* team sheets and the scorecard */
@@ -141,14 +164,14 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 .rows{display:flex;flex-direction:column;overflow-y:auto;max-height:calc(100vh - 250px);max-height:calc(100dvh - 250px);touch-action:pan-y;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
 .pr{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:0 4px;min-height:40px;border-top:1px solid rgba(255,255,255,.1)}
 .pr:first-child{border-top:0}
-.pr.sw{background:rgba(255,210,63,.16);border-radius:10px}
+.pr.sw{background:rgba(255,210,63,.16);border-radius:6px}
 .pr .no{color:var(--muted);font:700 13px/1 var(--font);font-variant-numeric:tabular-nums;text-align:center}
 .pr .nm{min-height:40px;padding:0 4px;border:0;border-radius:8px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-align:left;font:700 15.5px/1 var(--font)}
 .pr .fg{font:700 14px/1 var(--font);font-variant-numeric:tabular-nums;padding-right:4px;white-space:nowrap}
 .pd{display:flex;flex-direction:column;gap:3px;padding:0 6px 12px 32px;font-size:13px;line-height:1.35;color:var(--muted)}
 .pd .k{color:var(--gold);font-weight:700}
 .pa{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.pa button{min-height:38px;padding:0 12px;font-size:13.5px;border-radius:11px;background:rgba(255,255,255,.1)}
+.pa button{min-height:38px;padding:0 12px;font-size:13.5px;border-radius:8px;background:rgba(255,255,255,.1)}
 .bh{font:700 11px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:16px 4px 7px;border-top:1px solid rgba(255,255,255,.1)}
 #netset,#coach{z-index:4}
 #pk-field button{font-size:13.5px;padding:0 2px}
@@ -157,36 +180,51 @@ button:disabled{opacity:.42;cursor:default;transform:none}
   padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 28px)}
 #title{justify-content:space-between;background:linear-gradient(to bottom,rgba(6,24,16,.72),rgba(6,24,16,.1) 46%,rgba(6,24,16,.74))}
 .logo{margin-top:8vh;text-align:center;text-shadow:0 4px 24px rgba(0,20,10,.5)}
-.logo h1{font:800 clamp(56px,18vw,92px)/.9 var(--font);letter-spacing:-.03em}
-.logo h1 i{display:inline-block;width:.34em;height:.34em;border-radius:50%;background:#D7263D;margin-left:.08em;box-shadow:inset -.03em -.04em 0 rgba(0,0,0,.25)}
+.logo h1{font:900 clamp(56px,18vw,92px)/.9 var(--display);letter-spacing:-.01em}
+.logo h1 i{display:inline-block;width:.3em;height:.3em;border-radius:50%;background:#B3261E;margin-left:.08em;box-shadow:inset -.03em -.04em 0 rgba(0,0,0,.25)}
 .logo p{margin-top:16px;font-size:17px;color:var(--muted);max-width:24ch;margin-inline:auto;text-wrap:balance}
 .stack{width:min(340px,100%);display:flex;flex-direction:column;gap:10px}
 .best{text-align:center;font-size:14px;color:var(--muted);min-height:20px}
 .over{justify-content:flex-start;background:rgba(5,20,13,.6);overflow-y:auto;touch-action:pan-y}
 .over .card{margin:auto}
-.card{width:min(360px,100%);background:var(--glass);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:22px 18px 18px;
+.card{width:min(360px,100%);background:var(--glass);border:1px solid var(--rule);border-radius:10px;padding:22px 18px 18px;
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:13px}
 #pick .card h2{font-size:24px}
-.card h2{font:800 28px/1.05 var(--font);letter-spacing:-.01em;text-wrap:balance}
+.card h2{font:800 28px/1.05 var(--display);letter-spacing:0;text-wrap:balance}
 .card p{color:var(--muted);font-size:15px}
 .card h3{font:700 12px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:-6px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
-.seg button{min-height:46px;padding:0 6px;font-size:15px;border-radius:13px;background:rgba(255,255,255,.08)}
+.seg button{min-height:46px;padding:0 6px;font-size:15px;border-radius:8px;background:rgba(255,255,255,.08)}
 .seg button[aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--ink)}
 .seg.g3{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.grid2 button{display:block;text-align:left;min-height:56px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.08);font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid2 button{display:block;text-align:left;min-height:56px;padding:9px 12px;border-radius:8px;background:rgba(255,255,255,.08);font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grid2 button span{display:block;margin-top:5px;font-size:12px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stats div{background:rgba(255,255,255,.08);border-radius:14px;padding:12px}
-.stats b{display:block;font:800 28px/1 var(--font);font-variant-numeric:tabular-nums}
+.stats div{background:rgba(255,255,255,.08);border-radius:8px;padding:12px}
+.stats b{display:block;font:700 28px/1 var(--font);font-variant-numeric:tabular-nums}
 .stats span{font-size:12.5px;color:var(--muted)}
 .how{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14.5px;color:var(--muted)}
 .how b{color:var(--paper)}
 .key{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:12.5px;color:var(--muted)}
 .key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 @media (prefers-reduced-motion:reduce){#call.pop{animation:none}}
+
+/* ---- the classic Test look: ruled cards like a scorebook, small capitals in gold, italic asides ---- */
+button{letter-spacing:.01em}
+.card{box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 4px rgba(12,29,21,.92),inset 0 0 0 5px rgba(221,182,90,.24)}
+.card h3,.rvh,.bh,.gt .h{color:var(--gold);letter-spacing:.12em}
+.rvh.g{color:#8FE0A8}
+.logo p,.best,#s-note,#co-sub,#dr-p,#sh-sum,#pk-pp{font-style:italic}
+.logo p{max-width:30ch;font-size:16px;margin-top:12px}
+.logo h1{text-shadow:0 3px 0 rgba(0,0,0,.25),0 6px 26px rgba(0,20,10,.55)}
+#title .stack button:not(.primary){background:rgba(12,29,21,.82)}
+#call span{font-style:italic}
+.seg button,.chips button,.grid2 button,.dl button,.row button,.pa button{border-color:rgba(221,182,90,.3)}
+.sb2,.nst{border-top-color:rgba(221,182,90,.28)}
+.sb2>div+div{border-left-color:rgba(221,182,90,.28)}
+.pr,.bh,.rv3{border-top-color:rgba(221,182,90,.22)}
 </style>
 </head>
 <body>
@@ -194,7 +232,7 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 <div id="probe"></div>
 
 <div id="hud" role="button" tabindex="0" aria-label="Scoreboard. Opens the scorecard." hidden>
-  <div class="sb1"><span class="tm" id="h-tm">SUN</span><span class="sc" id="h-score">0-0</span><span class="ov"><span id="h-ov">0.0</span><small id="h-of"></small></span><span class="ln" id="h-line"></span></div>
+  <div class="sb1"><span class="tm" id="h-tm">SUN</span><span class="sc" id="h-score">0-0</span><span class="ov"><span id="h-ov">0.0</span><small id="h-of"></small><small id="h-pp" hidden>PP</small></span><span class="ln" id="h-line"></span></div>
   <div class="sb2">
     <div><div class="sbr bat" id="h-b0"><span class="nm"></span><b></b><i></i></div><div class="sbr bat" id="h-b1"><span class="nm"></span><b></b><i></i></div></div>
     <div><div class="sbr on" id="h-bw"><span class="nm"></span><b></b><i></i></div><div id="h-balls" aria-label="This over"></div></div>
@@ -212,6 +250,8 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 
 <div id="batbar" hidden>
   <button type="button" id="b-field">Field</button>
+  <button type="button" id="b-guide" hidden>Guide</button>
+  <button type="button" id="b-drills" hidden>Drills</button>
   <button type="button" id="b-netset" hidden>Settings</button>
   <button type="button" class="primary" id="b-ready">Ready</button>
 </div>
@@ -234,21 +274,24 @@ button:disabled{opacity:.42;cursor:default;transform:none}
   </div>
 </div>
 
+<div id="nethud" hidden>
+  <div class="sb1"><span class="tm">NETS</span><span class="ln" id="n-line"></span></div>
+  <div class="nst" id="n-stats"></div>
+</div>
 <div id="review" hidden>
   <div class="rv1"><b>Last ball</b><span id="rv-ball"></span></div>
+  <div id="rv-drill" hidden></div>
   <div class="rv2">
     <div id="rv-map"></div>
     <div>
-      <div class="rvh">Timing</div>
+      <div class="rvh" id="rv-h1">Timing</div>
       <div class="rvv" id="rv-time"></div>
       <i id="rv-meter"><em></em></i>
       <div id="rv-tsub"></div>
-      <div class="rvh">Your shot (white line)</div>
-      <div class="rvv" id="rv-shot"></div>
-      <div id="rv-ssub"></div>
     </div>
   </div>
-  <div id="rv-best"></div>
+  <div class="rv3"><div class="rvh g" id="rv-h2">Ideal shot (green line)</div><div class="rvv" id="rv-ideal"></div><div id="rv-isub"></div></div>
+  <div class="rv3"><div class="rvh" id="rv-h3">Your shot (white line)</div><div class="rvv" id="rv-shot"></div><div id="rv-ssub"></div></div>
 </div>
 
 <div id="title" class="screen">
@@ -306,6 +349,7 @@ button:disabled{opacity:.42;cursor:default;transform:none}
       <button type="button" data-v="defend">Defend</button>
       <button type="button" data-v="custom">Custom</button>
     </div>
+    <p id="pk-pp" hidden>Powerplay: only two may be outside the ring.</p>
   </div>
 </div>
 
@@ -332,11 +376,12 @@ button:disabled{opacity:.42;cursor:default;transform:none}
       <li><b>Block:</b> touch and lift without flicking to play a dead bat.</li>
       <li><b>Running:</b> once it is hit, choose Run or Stay. They throw to the keeper or bowler, or go for a direct hit. A miss can run away for overthrows.</li>
       <li><b>Bowling:</b> pick a delivery, over or around the wicket, tap the pitch where it should land, press Bowl, then tap again as the bowler hits the crease. Tap late and it is a no ball.</li>
-      <li><b>Your field:</b> take a ready-made one or tap Custom and place all nine on the chart. It swaps over by itself for left-handers. Ask the coach for a field to suit the bowler and the batter, and why.</li>
-      <li><b>Nets:</b> a practice innings that never ends. After every ball you get a review of your timing and your choice of shot against the best option.</li>
+      <li><b>Your field:</b> take a ready-made one or tap Custom and place all nine on the chart. It swaps over by itself for left-handers. The rules of the short game apply: two outside the ring in the powerplay and five after it, five at most on the leg side, and a no ball if more than two are behind square on the leg side. Ask the coach for a conventional field to suit the bowler, the batter and the stage of the innings, and why.</li>
+      <li><b>Nets:</b> batting or bowling practice with a review after every ball, and drills to score yourself against.</li>
     </ul>
     <div class="key" id="p-key"></div>
     <button type="button" class="primary" id="b-resume">Back to the match</button>
+    <button type="button" id="b-guide-p">Shot guide</button>
     <button type="button" id="b-card-p">Teams and scorecard</button>
     <button type="button" id="b-sound" aria-pressed="true">Sound on</button>
     <button type="button" id="b-quit">Leave this match</button>
@@ -374,7 +419,42 @@ button:disabled{opacity:.42;cursor:default;transform:none}
     <div class="seg" id="n-slow"><button type="button" data-v="0">Full speed</button><button type="button" data-v="1">Slow motion</button></div>
     <h3>Timing helpers</h3>
     <div class="seg" id="n-guide"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div>
+    <h3>Batter</h3>
+    <button type="button" id="n-bat"></button>
     <button type="button" class="primary" id="b-netok">Back to the nets</button>
+  </div>
+</div>
+
+<div id="guide" class="screen over" hidden>
+  <div class="card" role="dialog" aria-labelledby="gd-h">
+    <h2 id="gd-h">Choosing the shot</h2>
+    <ul class="how">
+      <li><b>Length first.</b> The colour of the bounce tells you. Full: get forward and drive. Short: go back and cut or pull. A good length is neither, so play it late and use its pace.</li>
+      <li><b>Then the line.</b> Outside off stump goes to the off side. On the stumps goes straight. On the pads goes to leg.</li>
+      <li><b>Hit with the line, not across it.</b> Swinging across a straight ball is how batters are bowled and leg before. Here the wrong shot for the ball brings misses and edges, however good the timing.</li>
+      <li><b>Timing.</b> Swing as the ball reaches the pale band. Early sends it up in the air. Late brings bowled and leg before into play.</li>
+    </ul>
+    <div class="gt" id="gd-table"></div>
+    <button type="button" class="primary" id="b-guidex">Close</button>
+  </div>
+</div>
+
+<div id="netpick" class="screen over" hidden>
+  <div class="card" role="dialog" aria-labelledby="np-h">
+    <h2 id="np-h">The nets</h2>
+    <p>Practice with a review after every ball. Nothing here counts toward a match.</p>
+    <button type="button" class="primary" id="b-nbat">Batting nets</button>
+    <button type="button" class="primary" id="b-nbowl">Bowling nets</button>
+    <button type="button" id="b-nback">Back</button>
+  </div>
+</div>
+
+<div id="drills" class="screen over" hidden>
+  <div class="card" role="dialog" aria-labelledby="dr-h">
+    <h2 id="dr-h">Drills</h2>
+    <p id="dr-p"></p>
+    <div class="dl" id="dr-list"></div>
+    <button type="button" id="b-drfree">Free practice</button>
   </div>
 </div>
 
@@ -429,8 +509,9 @@ const FC = { x: 0, y: PL / 2 }, FR = 58;
 const SWEET = 3.0, PADY = 1.3, BATX = -0.62, PR = 0.62;
 const REL = { y: PL - CR };
 const WIDE_OFF = 2.3, WIDE_LEG = -1.8;
+const NETW = 4.6, NETB = -3.6;      // the practice net: half its width, and the back net behind the stumps
 const RUNT = 2.4, THROW_V = 28, FSPD = 7, REACH = 1.1, CATCH_Z = 2.3, STEP = 1 / 120;
-const GOLD = '#FFD23F', GOLD_E = '#7A5C00', CREAM = '#F4F0E4', CREAM_E = '#59606B';
+const GOLD = '#E0B13A', GOLD_E = '#6E5208', CREAM = '#F3ECD8', CREAM_E = '#6B6451';
 
 const LENS = {
   toss: { name: 'Full toss', col: '#FFFFFF' }, yorker: { name: 'Yorker', col: '#B57BFF' }, full: { name: 'Full', col: '#3DDC84' },
@@ -475,10 +556,10 @@ const POS = [
   ['scover', 'Short cover', 12, 10], ['smw', 'Short midwicket', -12, 10, '', 'Short midwkt'],
   ['s3rd', 'Short third man', 16, -18, '', 'Short third'], ['bpoint', 'Backward point', 24, -7, '', 'Bwd point'], ['point', 'Point', 27, 2], ['cpoint', 'Cover point', 25, 11],
   ['cover', 'Cover', 21, 19], ['xcover', 'Extra cover', 15, 27], ['midoff', 'Mid-off', 9, 34],
-  ['midon', 'Mid-on', -9, 34], ['midwkt', 'Midwicket', -22, 16], ['sqleg', 'Square leg', -26, 0], ['bsqleg', 'Backward square leg', -23, -9, '', 'Bwd square'], ['sfine', 'Short fine leg', -15, -19],
+  ['midon', 'Mid-on', -9, 34], ['midwkt', 'Midwicket', -22, 16], ['sqleg', 'Square leg', -26, 2], ['bsqleg', 'Backward square leg', -23, -9, '', 'Bwd square'], ['sfine', 'Short fine leg', -15, -19],
   ['third', 'Third man', 28, -34], ['dbpoint', 'Deep backward point', 47, -14, '', 'Deep bwd point'], ['dpoint', 'Deep point', 51, 4], ['dcover', 'Deep cover', 44, 33],
   ['dxcover', 'Deep extra cover', 31, 49], ['longoff', 'Long-off', 15, 61],
-  ['longon', 'Long-on', -15, 61], ['cow', 'Cow corner', -31, 49], ['dmidwkt', 'Deep midwicket', -46, 29], ['dsqleg', 'Deep square leg', -51, 1],
+  ['longon', 'Long-on', -15, 61], ['cow', 'Cow corner', -31, 49], ['dmidwkt', 'Deep midwicket', -46, 29], ['dsqleg', 'Deep square leg', -51, 3],
   ['dbsq', 'Deep backward square', -46, -15, '', 'Deep bwd square'], ['longleg', 'Long leg', -38, -27], ['fine', 'Fine leg', -27, -34]
 ].map(p => ({ id: p[0], name: p[1], x: p[2], y: p[3], role: p[4] || 'f', lab: p[5] || p[1] }));
 const POSM = {}; for (const p of POS) POSM[p.id] = p;
@@ -526,8 +607,8 @@ const FIELDS = {
     ids: ['slip1', 'slip2', 'gully', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'fine'] },
   balanced: { name: 'Balanced', short: 'Balanced', note: 'One slip, a ring of six, two back behind square.',
     ids: ['slip1', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'sqleg', 'third', 'fine'] },
-  defend: { name: 'Defensive', short: 'Defend', note: 'Eight on the rope. Saves fours, gives up singles.',
-    ids: ['dpoint', 'dcover', 'longoff', 'longon', 'dmidwkt', 'dsqleg', 'third', 'fine', 'cover'] }
+  defend: { name: 'Defensive', short: 'Defend', note: 'Five on the rope, the most the short game allows, and four saving the single.',
+    ids: ['s3rd', 'point', 'cover', 'sfine', 'dcover', 'longoff', 'longon', 'dmidwkt', 'dsqleg'] }
 };
 /* The chart you set a field on is not to scale: distance from the bat is stretched near the middle so the slips can be told
    apart, and anything still too close to a neighbour is nudged clear. Chart units: the bat at (0, 0), the rope at radius 1. */
@@ -708,7 +789,7 @@ const ball = { state: 'none', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, landed: tru
 const G = { phase: 'idle', t: 0, wait: 0, M: null, inn: null, d: null, F: [], R: [], keeper: null, bowler: null, swing: null, plan: null, play: null,
   sel: { kind: 'seam', bx: 0.6, by: 6.8, around: false }, ru: null, pend: null, freeze: 0, fast: 1, paused: false, auto: false, J: null, drag: null, fx: [], broken: null,
   cam: { x: 0, y: 10, s: 20, cy: 400, f: 1 }, camT: null, box: null, human: 'bat', pillT: 0, callT: 0, radar: 1, aim: null,
-  h: 1, side: 1, relX: 1.3, rt: RUNT, ready: true, fieldView: false, cov: null, ed: null, barH: 0, edH: 0 };
+  h: 1, side: 1, relX: 1.3, rt: RUNT, bwait: false, rel: null, ready: true, fieldView: false, cov: null, ed: null, barH: 0, edH: 0 };
 
 /* ---- sound ---- */
 let AC = null, NB = null;
@@ -759,6 +840,22 @@ const sfx = {
 function buzz(ms) { try { if (!G.auto && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
 /* ====================== MATCH FLOW ====================== */
+/* The conventions a field is judged by: the powerplay is the first three overs in ten (two outside the ring, five after it),
+   no more than five on the leg side, and never more than two behind square on the leg side, which is a no-ball in the Laws. */
+function ppBalls() { return Math.round(G.M.overs * 6 * 0.3); }
+function fieldCount(ids) {
+  let leg = 0, behind = 0, out = 0;
+  for (const id of ids) { const p = POSM[id]; if (p.x < 0) { leg++; if (p.y < CR) behind++; } if (hyp(p.x, p.y - FC.y) >= 38) out++; }
+  return { leg, behind, out };
+}
+function fieldIssues(ids) {
+  const c = fieldCount(ids), pp = G.inn.balls < ppBalls(), iss = [];
+  if (c.leg > 5) iss.push('No more than five may field on the leg side.');
+  if (c.out > (pp ? 2 : 5)) iss.push(pp ? 'In the powerplay only two may be outside the ring.' : 'Only five may be outside the ring.');
+  if (c.behind > 2) iss.push('More than two behind square on the leg side: every ball will be called a no ball.');
+  return iss;
+}
+function fieldBlock(ids) { return fieldIssues(ids).find(t => !t.includes('no ball')) || null; }      // what stops a field being set at all
 function maxOvers() { return Math.max(1, Math.ceil(G.M.overs * 0.4)); }
 function curBw() { return G.inn.att[G.inn.cur]; }
 function handOf(p) { return p.hand === 'L' ? -1 : 1; }
@@ -777,6 +874,7 @@ function startInnings(i) {
   for (let n = 0; n < 11; n++) inn.bat.push({ n: n + 1, p: bt.xi[n], runs: 0, balls: 0, out: false, how: '' });
   M.inns[i] = inn; M.cur = i; G.inn = inn; G.human = inn.human;
   G.R = [mkR(0, 0), mkR(1, 1)];
+  if (M.nets) { inn.fpos = []; netBatters(); }
   G.cam.f = humanBats ? 1 : -1; G.camT = null;
   G.h = handOf(inn.bat[G.R[0].b].p); G.sel.around = false;
   applyField(); setSide();
@@ -784,7 +882,8 @@ function startInnings(i) {
 }
 function startOver() {
   const inn = G.inn; inn.over = []; inn.ob = 0; inn.prev = inn.prev2 = null;
-  if (inn.bowlAI) { if (G.M.nets) netsPick(); else pickAIBowler(); pickAIField(); beginOver(); } else { hud(); showPick(); }
+  if (G.M.nets) return startBall();
+  if (inn.bowlAI) { pickAIBowler(); pickAIField(); beginOver(); } else { hud(); showPick(); }
 }
 function pickAIBowler() {
   const inn = G.inn, ok = [];
@@ -795,6 +894,7 @@ function pickAIField() {
   const inn = G.inn, M = G.M, prog = inn.balls / (M.overs * 6), rr = inn.balls ? inn.runs / inn.balls * 6 : 0;
   const need = inn.target ? (inn.target - inn.runs) / Math.max(1, M.overs * 6 - inn.balls) * 6 : 0;
   inn.fkey = (prog >= 0.6 || rr > 9.5) && !(inn.target && need < 5) ? 'defend' : ((prog < 0.25 && rr < 8) || inn.lastOverWk || (inn.target && need < 5)) ? 'attack' : 'balanced';
+  if (inn.fkey === 'defend' && inn.balls < ppBalls()) inn.fkey = 'balanced';      // only two outside the ring in the powerplay
   inn.fpos = FIELDS[inn.fkey].ids.slice();
 }
 function beginOver() {
@@ -831,7 +931,9 @@ function setSide() {
   b.hx = b.tx = G.relX + 0.15 * side; b.hy = b.ty = REL.y + bw.len;
 }
 function startBall() {
-  const inn = G.inn, nets = !!G.M.nets, bw = curBw(), youBat = inn.bowlAI && !G.auto;
+  const inn = G.inn, nets = !!G.M.nets;
+  if (G.M.nets === 'bat' && ((G.M.nb % 6 === 0 && G.M.pick !== G.M.nb) || (netType() !== 'mix' && curBw().k !== netType()))) { netsPick(); G.M.pick = G.M.nb; }      // a new bowler every six balls
+  const bw = curBw(), youBat = inn.bowlAI && !G.auto;
   G.phase = 'pre'; G.d = null; G.swing = null; G.plan = null; G.play = null; G.pend = null; G.fast = 1; G.ru = null; G.broken = null; G.box = null; G.aim = null; G.cov = null; G.fieldView = false;
   ball.state = 'none'; ball.trail.length = 0; ball.holder = null; ball.at = null; ball.by = null;
   for (const r of G.R) { r.run = false; r.p = 0; }
@@ -840,13 +942,21 @@ function startBall() {
   G.rt = RUNT * (1 - 0.04 * G.R.filter(r => inn.bat[r.b].p.tr === 'runner').length);
   if (inn.bowlAI) aiDelivery();
   applyField(); setSide();
-  G.keeper.hy = G.keeper.ty = bw.spin ? -2.6 : -4.8;
+  G.keeper.hy = G.keeper.ty = nets ? -2.8 : bw.spin ? -2.6 : -4.8;
   for (const f of G.F) f.stun = 0;
   hud(); showRun(false);
   G.ready = !youBat; G.wait = G.auto ? 0.02 : 0.5;
-  if (nets && store.netSlow) G.fast = 0.55;      // when you bat, nothing happens until you press Ready
-  if (!G.auto) { $('batbar').hidden = !youBat; $('b-field').textContent = 'Field'; $('b-netset').hidden = !nets; showReview(nets && youBat); }
-  if (!inn.bowlAI) openBowlBar();
+  if (G.M.nets === 'bat' && store.netSlow && !G.M.dr) G.fast = 0.55;      // when you bat, nothing happens until you press Ready
+  const bwait = G.M.nets === 'bowl' && !!G.M.rev && !G.M.revSeen;      // bowling nets: read the review, then Next ball
+  G.bwait = bwait;
+  if (G.M.nets === 'bowl' && !G.M.tg) G.M.tg = pickTarget(bw);
+  if (!G.auto) {
+    $('batbar').hidden = !(youBat || bwait); $('batbar').classList.toggle('n', nets && youBat);
+    $('b-field').textContent = 'Field'; $('b-field').hidden = nets; $('b-ready').textContent = bwait ? 'Next ball' : 'Ready';
+    for (const id of ['b-netset', 'b-guide', 'b-drills']) $(id).hidden = !(nets && youBat);
+    showReview(nets && (youBat || bwait));
+  }
+  if (!inn.bowlAI && !bwait) openBowlBar(); else if (!G.auto) $('bowlbar').hidden = true;
   tip();
   G.camT = zoomView();
 }
@@ -858,7 +968,7 @@ function aiDelivery() {
   const inn = G.inn, bw = curBw(), M = G.M, h = G.h;
   const death = inn.balls >= M.overs * 6 - 6 || (inn.target && inn.target - inn.runs < 12);
   const kind = chance(0.58) ? bw.kinds[0] : bw.kinds[1 + Math.floor(rnd() * (bw.kinds.length - 1))], k = KINDS[kind];
-  const len = G.M.nets && store.netLen !== 'any' ? store.netLen : bw.spin ? pickW([['good', 50], ['full', 28], ['short', 12], ['yorker', 10]])
+  const len = G.M.nets && netLen() !== 'any' ? netLen() : bw.spin ? pickW([['good', 50], ['full', 28], ['short', 12], ['yorker', 10]])
     : pickW([['good', death ? 25 : 44], ['full', 16], ['yorker', death ? 34 : 10], ['short', 16], ['bouncer', death ? 9 : 14]]);
   const band = BANDS.find(b => b[0] === len), by = U(band[1] + 0.3, band[2] - 0.2);
   const lx = h * pickW([[U(0.4, 1.5), 55], [U(-0.5, 0.4), 30], [U(-1.3, -0.5), 8], [U(1.5, 2.1), 7]]);
@@ -877,13 +987,15 @@ function release(err) {
     pill(noball ? 'Overstepped: no ball' : ['Perfect release', 'Good release', err < 0 ? 'Let go early' : 'Let go late', err < 0 ? 'Far too early' : 'Far too late'][g], -err * 8, 1.6);
     if (g === 0) sfx.good(1);
   }
+  if (!G.M.nets && fieldCount(inn.fpos).behind > 2) { noball = true; pill('No ball: more than two behind square on the leg side', null, 2.4); }      // Law 28.4
+  G.rel = { err: err || 0, noball };
   G.d = makeDelivery(bw, sel.kind, sel.bx + N() * sx, sel.by + N() * sy, noball, G.relX, G.h);
   G.phase = 'flight'; ball.state = 'bowled'; ball.landed = true;
   ball.x = G.relX; ball.y = REL.y; ball.z = 2.1; ball.trail.length = 0;
   if (!G.auto && !inn.bowlAI) $('hint').hidden = true;
   G.bowler.tx = G.relX + 0.5 * G.side; G.bowler.ty = REL.y - 2.6;
   G.keeper.tx = clamp(lineAt(G.d, G.keeper.hy), -4, 4);
-  if (inn.batAI) G.plan = planAIShot(G.d);
+  if (inn.batAI && !G.M.nets) G.plan = planAIShot(G.d);
   const J = G.J; if (J && J.live) { J.ox = J.x; J.oy = J.y; J.armed = true; J.max = 0; }   // forgive any drift during the run-up
 }
 
@@ -937,7 +1049,7 @@ function doSwing(shot) {
   if (r.block) sfx.block(); else if (r.type === 'edge') sfx.edge(); else { sfx.bat(clamp(hyp(r.vx, r.vy) / 30, 0.2, 1)); buzz(12); }
   ball.state = 'hit'; ball.vx = r.vx; ball.vy = r.vy; ball.vz = r.vz; ball.landed = !!r.ground; if (r.ground) ball.z = 0;
   G.aim = r.block || r.type === 'edge' ? null : { ang: shot.ang, x: ball.x, y: ball.y, t: G.t };
-  if (nets) G.fast = 1;      // slow motion is for watching the ball come down, not for the fielding
+  if (nets) { G.phase = 'netfly'; G.fast = 1; G.wait = 0.9; return; }      // nobody fields in the nets: watch it into the netting, then the review
   G.phase = 'play';
   G.play = { t: 0, runs: 0, r, plan: null, replan: 0, stay: false, over: false, aiT: 0.22, risk: lerp(0.3, -0.06, aggression()) + U(-0.2, 0.2) };
   for (const f of G.F) { f.sx = f.x; f.sy = f.y; }
@@ -1127,9 +1239,9 @@ function finishPlay(o) {
 
 /* ---- the book ---- */
 function finishBall(res) {
+  if (G.M.nets) return netsBall(res);
   const inn = G.inn, M = G.M, bw = inn.bowl[inn.cur], st = inn.bat[inn.facing], d = G.d;
   G.phase = 'dead'; G.fast = 1; G.pend = null; showRun(false);
-  if (M.nets && !G.auto) M.rev = makeReview(res);
   const legal = !res.wide && !res.noball, total = res.runs + (legal ? 0 : 1);
   if (!res.wide) { st.balls++; st.runs += res.runs; }
   if (res.boundary === 4) inn.fours++; else if (res.boundary === 6) inn.sixes++;
@@ -1150,11 +1262,7 @@ function finishBall(res) {
     if (res.out.how !== 'Run out') bw.wk++;
     const e = res.out.how === 'Run out' ? r.to : 0;
     r.end = e; other.end = 1 - e;
-    if (M.nets) {      // the nets never run out of batters: the order comes round again
-      let n = inn.next % 11; if (n === other.b) n = (n + 1) % 11;
-      const nb = inn.bat[n]; nb.runs = nb.balls = 0; nb.out = false; nb.how = '';
-      inn.next = n + 1; r.b = n; r.x = -9; r.y = e ? PL - CR : CR;
-    } else if (inn.wk < M.wk && inn.next < 11) { r.b = inn.next++; r.x = -9; r.y = e ? PL - CR : CR; }
+    if (inn.wk < M.wk && inn.next < 11) { r.b = inn.next++; r.x = -9; r.y = e ? PL - CR : CR; }
   }
   for (const r of G.R) { r.run = false; r.p = 0; }
   if (!G.auto) {
@@ -1165,7 +1273,7 @@ function finishBall(res) {
     else if (res.noball) say('No ball', (1 + res.runs) + ' to the total, bowled again', 'sm');
     else if (res.runs) say(String(res.runs), res.over ? 'with four overthrows' : res.runs === 1 ? 'run' : 'runs', 'sm');
     else say('', res.left ? 'Left alone' : 'Dot ball', 'sm');
-    if (M.nets) { /* practice does not use up the first-match tips */ } else if (inn.human === 'bat') store.tipBat++; else store.tipBowl++;
+    if (inn.human === 'bat') store.tipBat++; else store.tipBowl++;
     if (store.tipBat < 6 || store.tipBowl < 6) save();
   }
   G.wait = G.auto ? 0.02 : res.out ? 2.4 : res.boundary ? 1.9 : (res.runs || !legal) ? 1.35 : 1.05;
@@ -1173,6 +1281,7 @@ function finishBall(res) {
 }
 function afterBall() {
   const inn = G.inn, M = G.M;
+  if (M.nets) return M.drEnd ? openDrills(true) : startBall();
   if ((inn.target && inn.runs >= inn.target) || inn.wk >= M.wk || inn.balls >= M.overs * 6) return endInnings();
   if (inn.ob >= 6) {
     inn.bowl[inn.cur].overs++; inn.lastB = inn.cur;
@@ -1244,6 +1353,14 @@ function update(dt) {
   }
   else if (G.phase === 'flight') stepFlight(dt);
   else if (G.phase === 'play') stepPlay(dt);
+  else if (G.phase === 'netfly') {
+    stepBall(ball, dt); G.wait -= dt;
+    if (ball.state === 'hit' && (Math.abs(ball.x) >= NETW || ball.y <= NETB)) {      // into the netting
+      ball.x = clamp(ball.x, -NETW, NETW); ball.y = Math.max(ball.y, NETB); ball.vx = ball.vy = ball.vz = 0; ball.z = 0; ball.landed = true; ball.state = 'held';
+      sfx.take(); G.wait = Math.min(G.wait, 0.45);
+    }
+    if (G.wait <= 0) finishBall({ runs: 0 });
+  }
   else if (G.phase === 'dead') { G.wait -= dt; if (G.wait <= 0) afterBall(); }
   // everyone on their feet
   const quick = G.phase === 'pre' || G.phase === 'break' || G.phase === 'idle' || G.phase === 'field';
@@ -1316,19 +1433,41 @@ function wx(x) { return vw / 2 + (x - G.cam.x) * G.cam.s * G.cam.f; }
 function wy(y) { return G.cam.cy - (y - G.cam.y) * G.cam.s * G.cam.f; }
 
 /* ====================== DRAWING ====================== */
-const FONT = "'Outfit',ui-rounded,system-ui,sans-serif";
+const FONT = "'Lora',Georgia,serif";
+function mesh(x, y, w, h) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = 'rgba(255,255,255,.26)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let k = -h; k < w + h; k += 7) { ctx.moveTo(x + k, y); ctx.lineTo(x + k + h, y + h); ctx.moveTo(x + k + h, y); ctx.lineTo(x + k, y + h); }
+  ctx.stroke(); ctx.restore();
+}
+/* the practice net: a lane of turf with netting down both sides and behind the batter */
+function drawNets() {
+  const s = G.cam.s, y1 = PL + 12, xa = wx(-NETW), xb = wx(NETW), L = Math.min(xa, xb), R = Math.max(xa, xb), back = wy(NETB), far = wy(y1), T = Math.min(back, far), B = Math.max(back, far), band = 1.2 * s, dn = back > far;
+  ctx.fillStyle = '#0B1B14'; ctx.fillRect(0, 0, vw, vh);
+  ctx.fillStyle = '#3A8150'; ctx.fillRect(L, T, R - L, B - T);
+  ctx.fillStyle = '#34774A'; for (let y = -3; y < y1; y += 12) { const a = wy(Math.min(y1, y + 6)), b = wy(Math.max(NETB, y)); ctx.fillRect(L, Math.min(a, b), R - L, Math.abs(b - a)); }
+  mesh(L - band, dn ? T : T - band, band, B - T + band); mesh(R, dn ? T : T - band, band, B - T + band); mesh(L, dn ? back : back - band, R - L, band);
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, far); ctx.lineTo(L, back); ctx.lineTo(R, back); ctx.lineTo(R, far); ctx.stroke();
+  ctx.fillStyle = '#C9CED3';
+  for (let y = NETB; y <= y1; y += 7.1) for (const x of [L, R]) { ctx.beginPath(); ctx.arc(x, wy(y), Math.max(3, 0.16 * s), 0, TAU); ctx.fill(); }
+}
 function drawField() {
+  if (G.M && G.M.nets) return drawNets();
   const s = G.cam.s, cx = wx(FC.x), cy = wy(FC.y), R = FR * s;
-  ctx.fillStyle = '#081C13'; ctx.fillRect(0, 0, vw, vh);
-  ctx.fillStyle = '#17553A'; ctx.beginPath(); ctx.arc(cx, cy, R + 3 * s, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#0B1B14'; ctx.fillRect(0, 0, vw, vh);
+  ctx.fillStyle = '#1C4A33'; ctx.beginPath(); ctx.arc(cx, cy, R + 3 * s, 0, TAU); ctx.fill();
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();
-  ctx.fillStyle = '#2F8F52'; ctx.fillRect(0, 0, vw, vh);
-  ctx.fillStyle = '#2A8549';
+  ctx.fillStyle = '#3A8150'; ctx.fillRect(0, 0, vw, vh);
+  ctx.fillStyle = '#34774A';
   const bw = 6 * s;
   for (let i = -10; i < 10; i += 2) { const y = cy + i * bw; if (y + bw > 0 && y < vh) ctx.fillRect(0, y, vw, bw); }
   ctx.restore();
   ctx.lineWidth = Math.max(2, 0.35 * s); ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
   ctx.lineWidth = Math.max(1, 0.1 * s); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.arc(cx, cy, 27 * s, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  // a white picket fence outside the rope, and a sight screen behind the bowler's arm at each end
+  ctx.lineWidth = Math.max(2, 0.9 * s); ctx.strokeStyle = 'rgba(243,236,216,.6)'; ctx.setLineDash([Math.max(1.5, 0.36 * s), Math.max(2, 0.5 * s)]); ctx.beginPath(); ctx.arc(cx, cy, R + 2 * s, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#F3ECD8'; for (const e of [-1, 1]) { rr(cx - 4.5 * s, cy + e * (R + 4.6 * s) - 0.9 * s, 9 * s, 1.8 * s, 0.3 * s); ctx.fill(); }
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
 function line(x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(wx(x0), wy(y0)); ctx.lineTo(wx(x1), wy(y1)); ctx.stroke(); }
@@ -1419,6 +1558,13 @@ function drawMarks() {
     ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 * k) + ')'; ctx.lineWidth = 2; ctx.setLineDash([3, 6]);
     line(aim.x, aim.y, aim.x + Math.sin(a) * 9, aim.y + Math.cos(a) * 9); ctx.setLineDash([]);
   }
+  if (G.M.nets === 'bowl' && G.M.tg && G.phase !== 'dead') {
+    const t = G.M.tg, px = wx(t.x * G.h), py = wy(t.y), ry = (t.y < 3 ? 0.8 : 1) * s, last = G.M.last;
+    ctx.fillStyle = 'rgba(224,177,58,.16)'; ctx.beginPath(); ctx.ellipse(px, py, 0.6 * s, ry, 0, 0, TAU); ctx.fill();
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeStyle = GOLD; ctx.stroke(); ctx.setLineDash([]);
+    if (G.phase === 'pre') label('Target', px, py - ry - 9 * ui, 0.95, 10.5);
+    if (G.bwait && last) { ctx.fillStyle = '#B3261E'; ctx.beginPath(); ctx.arc(wx(last.bx), wy(last.by), Math.max(4, 0.22 * s), 0, TAU); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  }
   // net helpers: the path still to come, a ring that closes on the hitting spot, and afterwards where the ball was when you swung
   if (helpers && d) {
     if (G.phase === 'flight') {
@@ -1451,9 +1597,11 @@ function dot(x, y, col, edge, r, mark) {
 function drawPeople() {
   const s = G.cam.s, r = Math.max(PR * s, 5), youBat = G.human === 'bat';
   const fc = youBat ? CREAM : GOLD, fe = youBat ? CREAM_E : GOLD_E, bc = youBat ? GOLD : CREAM, be = youBat ? GOLD_E : CREAM_E;
-  for (const f of G.F) dot(f.x, f.y, fc, fe, r, f.role === 'wk');
+  const nets = !!(G.M && G.M.nets);
+  for (const f of G.F) if (!nets || f.role === 'bowl') dot(f.x, f.y, fc, fe, r, f.role === 'wk');
   for (const q of G.R) {
     if (G.inn && q.b >= 0 && G.inn.bat[q.b].out) continue;
+    if (nets && q.end === 1) continue;
     const striker = G.inn ? q.b === G.inn.facing : q.end === 0;
     if (striker && !q.run) {
       // the bat: at rest it points behind square on the off side, then swings through the line of the shot
@@ -1476,12 +1624,12 @@ function drawBall() {
   const tr = ball.trail;
   for (let i = 0; i + 2 < tr.length; i += 3) {
     const a = (i / tr.length) * 0.3;
-    ctx.fillStyle = 'rgba(215,38,61,' + a + ')'; ctx.beginPath(); ctx.arc(wx(tr[i]), wy(tr[i + 1]) - tr[i + 2] * s * 0.5, br * 0.8, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(179,38,30,' + a + ')'; ctx.beginPath(); ctx.arc(wx(tr[i]), wy(tr[i + 1]) - tr[i + 2] * s * 0.5, br * 0.8, 0, TAU); ctx.fill();
   }
   ctx.fillStyle = 'rgba(0,0,0,' + (0.3 - Math.min(0.18, z * 0.03)) + ')'; ctx.beginPath(); ctx.ellipse(px + 1, py + 1.5, br * (1 + Math.min(z, 6) * 0.03), br * 0.8, 0, 0, TAU); ctx.fill();
   if (s < 9) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py - lift, br * k + 2, 0, TAU); ctx.stroke(); }
-  ctx.fillStyle = '#D7263D'; ctx.beginPath(); ctx.arc(px, py - lift, br * k, 0, TAU); ctx.fill();
-  ctx.lineWidth = 1; ctx.strokeStyle = '#5A0E18'; ctx.stroke();
+  ctx.fillStyle = '#B3261E'; ctx.beginPath(); ctx.arc(px, py - lift, br * k, 0, TAU); ctx.fill();
+  ctx.lineWidth = 1; ctx.strokeStyle = '#4A0D0A'; ctx.stroke();
   if (br * k > 4) { ctx.strokeStyle = 'rgba(255,240,220,.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px - br * k * 1.3, py - lift, br * k * 1.45, -0.42, 0.42); ctx.stroke(); }
 }
 function drawOver() {
@@ -1503,11 +1651,11 @@ function drawOver() {
     }
   }
   // field map: where the fielders are while the view is tight on the pitch
-  if (G.radar > 0.02 && G.inn && G.phase !== 'idle') {
+  if (G.radar > 0.02 && G.inn && G.phase !== 'idle' && !G.M.nets) {
     const R = 38 * ui, cx = vw - 13 - R, cy = topIn + 13 + R, k = R / (FR + 2) * G.cam.f, youBat = G.human === 'bat';
     ctx.globalAlpha = G.radar;
     ctx.fillStyle = 'rgba(7,26,18,.8)'; ctx.beginPath(); ctx.arc(cx, cy, R + 5, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#2A8549'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#34774A'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = '#DBC993'; ctx.fillRect(cx - 1.5, cy - PL / 2 * Math.abs(k) - 1, 3, PL * Math.abs(k) + 2);
     for (const f of G.F) { if (f.role === 'bowl') continue; ctx.fillStyle = youBat ? CREAM : GOLD; ctx.beginPath(); ctx.arc(cx + (f.hx - FC.x) * k, cy - (f.hy - FC.y) * k, 2.6, 0, TAU); ctx.fill(); }
@@ -1521,7 +1669,7 @@ function drawOver() {
     if (dd > mx) { dx *= mx / dd; dy *= mx / dd; }
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.arc(J.ox, J.oy, R2, 0, TAU); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(J.ox, J.oy, R1, 0, TAU); ctx.stroke();
-    ctx.fillStyle = dd >= R2 ? 'rgba(255,210,63,.85)' : 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(J.ox + dx, J.oy + dy, 17 * ui, 0, TAU); ctx.fill();
+    ctx.fillStyle = dd >= R2 ? 'rgba(224,177,58,.85)' : 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(J.ox + dx, J.oy + dy, 17 * ui, 0, TAU); ctx.fill();
     ctx.font = '700 ' + Math.round(10 * ui) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,255,255,.55)';
     ctx.fillText('LOFT', J.ox, Math.max(topIn + 12, J.oy - R2 - 9));
   }
@@ -1573,9 +1721,9 @@ function chartLayout(g) {
 }
 function drawChart() {
   const g = chartGeom(), ed = G.ed, R = g.R, youBowl = G.human === 'bowl';
-  ctx.fillStyle = '#081C13'; ctx.fillRect(0, 0, vw, vh);
-  ctx.fillStyle = '#17553A'; ctx.beginPath(); ctx.arc(g.cx, g.cy, R + 5, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#2B874B'; ctx.beginPath(); ctx.arc(g.cx, g.cy, R, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#0B1B14'; ctx.fillRect(0, 0, vw, vh);
+  ctx.fillStyle = '#1C4A33'; ctx.beginPath(); ctx.arc(g.cx, g.cy, R + 5, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#377C4D'; ctx.beginPath(); ctx.arc(g.cx, g.cy, R, 0, TAU); ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
   const ey = g.cy + CH.end.v * R;
   ctx.fillStyle = '#DBC993'; rr(g.cx - 8, g.cy - 10, 16, ey - g.cy + 20, 4); ctx.fill();
@@ -1611,12 +1759,12 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 function hud() {
   if (G.auto) return;
   const inn = G.inn, M = G.M; if (!inn) return;
+  if (M.nets) return netHud();
   const tm = $('h-tm'); tm.textContent = inn.bt.code; tm.className = 'tm' + (inn.bt.key === 'them' ? ' them' : '');
   $('h-score').textContent = inn.runs + '-' + inn.wk;
-  $('h-ov').textContent = ovs(inn.balls); $('h-of').textContent = M.nets ? '' : '/' + M.overs;
+  $('h-ov').textContent = ovs(inn.balls); $('h-of').textContent = '/' + M.overs; $('h-pp').hidden = inn.balls >= ppBalls();
   $('h-line').textContent = inn.target ? (inn.runs >= inn.target ? 'Target reached' : 'Need ' + (inn.target - inn.runs) + ' off ' + (M.overs * 6 - inn.balls))
     : inn.balls ? 'Run rate ' + (inn.runs / inn.balls * 6).toFixed(1) : inn.bt.name + ' v ' + inn.ft.name;
-  if (M.nets) $('h-line').textContent = 'Nets' + (inn.balls ? ' \u00B7 run rate ' + (inn.runs / inn.balls * 6).toFixed(1) : '');
   G.R.slice().sort((a, b) => a.b - b.b).forEach((r, i) => {
     const row = $('h-b' + i), st = inn.bat[r.b];
     row.className = 'sbr bat' + (r.b === inn.facing && !st.out ? ' on' : '');
@@ -1629,7 +1777,7 @@ function hud() {
   for (const c of chips.slice(-7)) box.appendChild(el('i', c[1], c[0]));
   measure();
 }
-function measure() { const r = $('hud').getBoundingClientRect(); topIn = r.height ? r.bottom : sat + 100; $('pill').style.top = (topIn + 8) + 'px'; }
+function measure() { const r = ($('hud').hidden ? $('nethud') : $('hud')).getBoundingClientRect(); topIn = r.height ? r.bottom : sat + 100; $('pill').style.top = (topIn + 8) + 'px'; }
 function pill(text, dist, dur) {
   if (G.auto) return;
   $('pill-t').textContent = text; $('pill').hidden = false; G.pillT = dur || 1.6;
@@ -1666,7 +1814,7 @@ function openBowlBar() {
     b.onclick = () => { audio(); sfx.tick(); G.sel.kind = k; openBowlBar(); };
     box.appendChild(b);
   }
-  $('b-side').textContent = G.sel.around ? 'Around the wicket' : 'Over the wicket';
+  $('b-side').textContent = G.sel.around ? 'Around the wicket' : 'Over the wicket'; $('b-setf').textContent = G.M.nets ? 'Bowler' : 'Field';
   $('bowlbar').hidden = false; G.barH = $('bowlbar').getBoundingClientRect().height;
 }
 function seg(id, val, fn) {
@@ -1674,7 +1822,7 @@ function seg(id, val, fn) {
 }
 const SCREENS = ['title', 'setup', 'pick', 'brk', 'pause', 'end'];
 function show(id) { for (const s of SCREENS) $(s).hidden = s !== id; }
-function inMatch(on) { $('hud').hidden = !on; $('b-pause').hidden = !on; if (on) measure(); }
+function inMatch(on) { const nets = !!(on && G.M && G.M.nets); $('hud').hidden = !on || nets; $('nethud').hidden = !nets; $('b-pause').hidden = !on; if (on) measure(); }
 function savedField() { const f = store.field; return Array.isArray(f) && f.length === 9 && f.every(id => POSM[id]) ? f : null; }
 function showPick() {
   const inn = G.inn, max = maxOvers(), list = $('pk-list');
@@ -1692,7 +1840,12 @@ function showPick() {
     if (v === 'custom') return openEditor('pick', inn.fkey === 'custom' ? null : savedField());
     inn.fkey = v; inn.fpos = FIELDS[v].ids.slice(); paint();
   };
-  const paint = () => { seg('pk-field', inn.fkey, setF); applyField(); };
+  const paint = () => {
+    seg('pk-field', inn.fkey, setF); applyField();
+    for (const b of $('pk-field').children) b.disabled = b.dataset.v !== 'custom' && !!fieldBlock(FIELDS[b.dataset.v].ids);      // no Defend in the powerplay
+    $('pk-pp').hidden = inn.balls >= ppBalls();
+  };
+  if (fieldBlock(inn.fpos)) { inn.fkey = 'balanced'; inn.fpos = FIELDS.balanced.ids.slice(); }
   paint();
   show('pick');
 }
@@ -1709,8 +1862,9 @@ function openEditor(from, start) {
 }
 function edInfo(msg) {
   const n = G.ed.sel.length;
-  $('fe-info').innerHTML = '<span>' + (msg || (n === 9 ? '<b>All nine placed.</b> Tap any circle to see what that position is for.' : '<b>' + n + ' of 9 placed.</b> Tap the dotted circles to put fielders there.')) + '</span>';
-  $('b-fedone').disabled = n !== 9;
+  const iss = n ? fieldIssues(G.ed.sel)[0] : null, blk = n ? fieldBlock(G.ed.sel) : null;
+  $('fe-info').innerHTML = '<span>' + (iss && !msg ? '<em>' + iss + '</em>' + (blk ? ' Move one to carry on.' : '') : msg ? msg + (iss ? ' <em>' + iss + '</em>' : '') : (n === 9 ? '<b>All nine placed.</b> Tap any circle to see what that position is for.' : '<b>' + n + ' of 9 placed.</b> Tap the dotted circles to put fielders there.')) + '</span>';
+  $('b-fedone').disabled = n !== 9 || !!blk;
   $('b-fedone').textContent = n === 9 ? 'Done' : (9 - n) + ' to place';
 }
 function chartTap(e) {
@@ -1724,51 +1878,58 @@ function chartTap(e) {
 }
 /* ---- the coach: a field for this bowler to this batter at this point of the game, and the thinking behind it ---- */
 function coachField() {
-  const inn = G.inn, M = G.M, bw = curBw(), st = inn.bat[inn.facing], p = st.p, why = [];
-  const prog = inn.balls / (M.overs * 6), need = inn.target ? (inn.target - inn.runs) / Math.max(1, M.overs * 6 - inn.balls) * 6 : null;
-  let lvl = prog < 0.3 ? 2 : prog < 0.65 ? 1 : 0;
-  let sit = lvl === 2 ? 'It is early in the innings, so attack. A wicket now is worth more than a few runs.'
-    : lvl === 1 ? 'It is the middle of the innings: keep a ring to stop the singles and put a couple back for the big shot.'
-      : 'Late in the innings they will swing at everything, so protect the rope and accept the singles.';
-  if (need != null && need < 5) { lvl = 2; sit = 'They need under a run a ball. Saving runs will not win it, so keep the catchers in and go for wickets.'; }
-  else if (need != null && need > 11) { lvl = 0; sit = 'They need about ' + Math.round(need) + ' an over and have to hit boundaries. Put men on the rope and let them have the singles.'; }
-  else if (st.balls < 3 && inn.balls > 0 && lvl < 2) { lvl++; sit = p.s + ' has only just come in. A new batter is at their most vulnerable, so bring a catcher in.'; }
-  why.push(sit);
-  const turnIn = bw.spin && (KINDS[bw.kinds[0]].turn || 0) * bw.arm * G.h < 0, name = bw.pl.s;
-  let ids;
-  if (!bw.spin) {
-    ids = [['third', 'dpoint', 'dcover', 'longoff', 'longon', 'dmidwkt', 'dsqleg', 'fine', 'cover'],
-      ['slip1', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'sqleg', 'third', 'fine'],
-      ['slip1', 'slip2', 'gully', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'fine']][lvl];
-    why.push(name + ' bowls ' + (bw.k === 'medium' ? 'seam' : bw.k) + '. Off a seamer the edge flies behind square on the off side, ' +
-      (lvl === 2 ? 'so two slips and a gully wait for it.' : lvl === 1 ? 'so one slip stays in, with third man and fine leg behind for whatever gets past.' : 'and the ball runs fine off the bat, so third man and fine leg guard both sides behind the wicket.'));
-    if (lvl === 1 && (bw.pl.tr === 'pace' || bw.pl.tr === 'mover') && ids.includes('sqleg')) {
-      ids[ids.indexOf('sqleg')] = 'slip2';
+  const inn = G.inn, M = G.M, bw = curBw(), st = inn.bat[inn.facing], p = st.p, why = [], total = M.overs * 6, ppN = ppBalls(), pp = inn.balls < ppN;
+  const need = inn.target ? (inn.target - inn.runs) / Math.max(1, total - inn.balls) * 6 : null;
+  const death = !pp && (inn.balls / total >= 0.7 || (need != null && need > 11)), fresh = st.balls < 3 && inn.balls > 0, mustTake = need != null && need < 5;
+  const attack = !death && (mustTake || fresh || inn.lastOverWk || (pp && inn.balls < ppN / 2));
+  why.push(pp ? 'It is the powerplay, the first ' + (ppN < 6 ? ppN + ' balls' : ppN === 6 ? 'over' : (ppN % 6 ? ovs(ppN) : ppN / 6) + ' overs') + '. Only two fielders may be outside the ring, so the field is up' + (attack ? ' and the catchers are in.' : '.')
+    : death ? 'These are the closing overs' + (need != null && need > 11 ? ' and they need about ' + Math.round(need) + ' an over' : '') + '. Five on the rope is the most the rules allow: they guard the big hits, and the other four save the single.'
+      : 'It is the middle of the innings. Up to five may go out now. The usual shape is a ring to stop the singles with sweepers behind it' + (attack ? ', but a catcher stays in.' : '.'));
+  if (!death && mustTake) why.push('They need under a run a ball. Saving runs will not win it, so the field stays attacking.');
+  else if (!death && fresh) why.push(p.s + ' has only just come in. A new batter is at their most vulnerable, so there is a catcher waiting.');
+  else if (!death && inn.lastOverWk) why.push('A wicket has just fallen. Keep the pressure on while the new pair settle.');
+  const turnIn = bw.spin && (KINDS[bw.kinds[0]].turn || 0) * bw.arm * G.h < 0, grp = !bw.spin ? 'seam' : turnIn ? 'into' : 'away', name = bw.pl.s;
+  const key = death ? 'death' : pp ? (attack ? 'a' : 'pp') : attack ? 'midA' : 'mid';
+  const T = {
+    seam: { a: ['slip1', 'slip2', 'gully', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'fine'], pp: ['slip1', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'sqleg', 'third', 'fine'],
+      mid: ['point', 'cover', 'midoff', 'midon', 'midwkt', 'third', 'dcover', 'dsqleg', 'fine'], midA: ['slip1', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'third', 'dsqleg', 'fine'],
+      death: ['s3rd', 'point', 'xcover', 'sqleg', 'dcover', 'longoff', 'longon', 'dmidwkt', 'fine'] },
+    away: { a: ['slip1', 'spoint', 'point', 'cover', 'xcover', 'midoff', 'midon', 'midwkt', 'sfine'], pp: ['slip1', 'point', 'cover', 'xcover', 'midoff', 'midon', 'midwkt', 'sfine', 'dmidwkt'],
+      mid: ['point', 'cover', 'xcover', 'midoff', 'sfine', 'midwkt', 'dcover', 'longon', 'dmidwkt'], midA: ['slip1', 'point', 'cover', 'xcover', 'midoff', 'sfine', 'dcover', 'longon', 'dmidwkt'],
+      death: ['point', 'cover', 'midwkt', 'sfine', 'dcover', 'longoff', 'longon', 'dmidwkt', 'dsqleg'] },
+    into: { a: ['slip1', 'sleg', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'sqleg', 'sfine'], pp: ['slip1', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'sqleg', 'sfine', 'dmidwkt'],
+      mid: ['point', 'cover', 'midoff', 'midon', 'midwkt', 'sfine', 'dpoint', 'dsqleg', 'dmidwkt'], midA: ['slip1', 'cover', 'midoff', 'midon', 'midwkt', 'sfine', 'dpoint', 'dsqleg', 'dmidwkt'],
+      death: ['point', 'cover', 'midwkt', 'sfine', 'dpoint', 'longoff', 'longon', 'dmidwkt', 'dsqleg'] }
+  };
+  let ids = T[grp][key].slice();
+  const put = (id, outs) => {      // move one man, but only if the field stays within the conventions
+    if (!id || ids.includes(id)) return false;
+    const o = outs.find(x => ids.includes(x)); if (!o) return false;
+    const t = ids.slice(); t[t.indexOf(o)] = id;
+    if (fieldIssues(t).length) return false;
+    ids = t; return true;
+  };
+  if (grp === 'seam') {
+    why.push(name + ' bowls ' + (bw.k === 'medium' ? 'seam' : bw.k) + '. Off a seamer the edge flies behind square on the off side, ' + (key === 'a' ? 'so two slips and a gully wait for it. That makes six on the off side and three on the leg: bowl just outside off stump, because anything on the pads is free runs.'
+      : key === 'death' ? 'but at this stage the plan is yorkers at the stumps. Long-off, long-on and deep midwicket cover the straight hit and the slog, and fine leg is back for the one that is squeezed fine.'
+        : ids.includes('slip1') ? 'so one slip stays in, with third man and fine leg behind for whatever gets past.' : 'so third man and fine leg guard both sides behind the wicket, and the sweepers square save the boundary.'));
+    if ((key === 'pp' || key === 'midA') && (bw.pl.tr === 'pace' || bw.pl.tr === 'mover') && put('slip2', ['sqleg', 'midwkt']))
       why.push(bw.pl.tr === 'pace' ? 'His extra pace makes edges carry, so a second slip is worth a man.' : 'He moves it a long way, so a second slip is worth a man.');
-    }
-  } else if (turnIn) {
-    ids = [['point', 'cover', 'midwkt', 'sfine', 'longoff', 'longon', 'cow', 'dmidwkt', 'dsqleg'],
-      ['slip1', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'sqleg', 'sfine', 'dmidwkt'],
-      ['slip1', 'sleg', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'sqleg', 'sfine']][lvl];
-    why.push(name + ' turns it in toward the pads. Most shots off that go to the leg side, so that side gets the extra men' + (lvl === 2 ? ', and short leg waits for the catch off bat and pad.' : '.'));
+  } else if (grp === 'into') {
+    why.push(name + ' turns it in toward the pads, so most shots go to the leg side. The convention is a leg-side field: five there, the most allowed, and four on the off' + (key === 'a' ? ', with short leg in for the catch off bat and pad.' : key === 'death' ? '.' : ', one of them a deep point so that a cut is not four.') + ' Bowl at the stumps: width outside off is the ball this field cannot cover.');
   } else {
-    ids = [['point', 'cover', 'midwkt', 'sfine', 'dcover', 'longoff', 'longon', 'dmidwkt', 'dsqleg'],
-      ['slip1', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'sfine', 'dcover', 'dmidwkt'],
-      ['slip1', 'spoint', 'point', 'cover', 'midoff', 'midon', 'midwkt', 'bsqleg', 'sfine']][lvl];
-    why.push(name + ' turns it away from the bat. The edge goes to slip, and the natural shot is with the turn through the off side, so cover is well guarded.' + (lvl < 2 ? ' Batters sweep and loft spin, hence the men at midwicket and straight.' : ''));
+    why.push(name + ' turns it away from the bat. The edge goes to slip and the natural shot is with the turn through the off side, so the convention is six on the off side and three on the leg' + (key === 'death' ? ' until the closing overs, when the leg-side rope needs men too.' : '.') + ' Bowl outside off stump and make them drive: anything short is pulled into the thin side.');
   }
-  ids = ids.slice();
-  const put = (id, outs) => { if (ids.includes(id)) return false; const o = outs.find(x => ids.includes(x)); if (!o) return false; ids[ids.indexOf(o)] = id; return true; };
-  if (p.tr === 'off') { put('xcover', ['sqleg', 'bsqleg', 'sfine', 'dsqleg', 'midwkt']); why.push(p.s + ' is strong through the off side, so one man comes across to extra cover. Bowl straight and make ' + p.s + ' hit to leg.'); }
-  else if (p.tr === 'leg') { put(lvl ? 'bsqleg' : 'dbsq', ['gully', 'slip2', 'third', 'dpoint', 'point']); why.push(p.s + ' is strong off the pads, so an extra man goes behind square on the leg side. Keep the ball outside off stump.'); }
-  else if (p.tr === 'power') { put('longon', ['midon']); if (lvl < 2) put('longoff', ['midoff']); why.push(p.s + ' is a big hitter. The straight men drop back to the rope, because that is where a clean hit goes.'); }
-  else if (p.tr === 'runner') { if (!lvl) put('point', ['dcover']); why.push(p.s + ' is quick between the wickets. Men stay in the ring square of the wicket to make the single a risk.'); }
+  if (p.tr === 'off') { if (put(['xcover', 'cpoint', 'bpoint'].find(x => !ids.includes(x)), ['sqleg', 'sleg', 'midwkt', 'sfine'])) why.push(p.s + ' is strong through the off side, so one man comes across from the leg side. Bowl straighter to make ' + p.s + ' hit to leg.'); }
+  else if (p.tr === 'leg') { if (put(['sqleg', 'midwkt', 'smw'].find(x => !ids.includes(x)), ['gully', 'slip2', 'xcover', 'spoint', 'cpoint', 'point'])) why.push(p.s + ' is strong off the pads, so an extra man goes to the leg side. Keep the ball outside off stump.'); }
+  else if (p.tr === 'power') { const a = put('longon', ['midon']), b = put('longoff', ['midoff']); if (a || b) why.push(p.s + ' is a big hitter, so ' + (a && b ? 'both straight men drop' : 'a straight man drops') + ' back to the rope, where a clean hit goes.'); else why.push(p.s + ' is a big hitter. The straight boundaries are the ones to guard as soon as the rules let you.'); }
+  else if (p.tr === 'runner') why.push(p.s + ' is quick between the wickets. The ring fielders matter more than usual: keep them square of the wicket and make the single a risk.');
   else if (p.tr === 'timer') why.push(p.s + ' times the ball well, so do not count on mishits to the deep. Make ' + p.s + ' beat your ring.');
   if (G.h < 0) why.push(p.s + ' is left-handed. The chart is already flipped, so off side and leg side are the right way round.');
   return { ids, why, title: name + ' to ' + p.s };
 }
 function closeEditor() {
-  const ed = G.ed, inn = G.inn; if (!ed || ed.sel.length !== 9) return;
+  const ed = G.ed, inn = G.inn; if (!ed || ed.sel.length !== 9 || fieldBlock(ed.sel)) return;
   inn.fpos = ed.sel.slice();
   inn.fkey = Object.keys(FIELDS).find(k => FIELDS[k].ids.every(id => inn.fpos.includes(id))) || 'custom';
   if (inn.fkey === 'custom') { store.field = inn.fpos.slice(); save(); }
@@ -1853,94 +2014,191 @@ function bookCareer() {
   }
 }
 /* ====================== THE NETS ======================
-   A practice innings that never ends: the normal field, fielding, running and wickets, but no target and no last man.
-   After every ball you get a review before the next one: how your timing was, what shot you chose, and what the best
-   option was for that ball against that field. */
-function startNets() {
-  show(null); G.paused = false; G.fx.length = 0; G.auto = false;
-  G.M = { nets: true, overs: 1e6, diff: store.diff, wk: 1e6, inns: [], cur: 0, first: 'bat', tally: {}, why: {}, cls: {}, ev: {}, rev: null };
+   One batter, one bowler, no field. The ball is bowled and played exactly as in a match; it ends in the netting. Before the
+   next one you get a review: how your timing was, what the ideal shot for that ball was (the green line), and what you played. */
+function startNets(kind) {
+  show(null); $('netpick').hidden = true; G.paused = false; G.fx.length = 0; G.auto = false;
+  G.M = { nets: kind, overs: 1e6, diff: store.diff, wk: 1e6, inns: [], cur: 0, first: kind, tally: {}, why: {}, cls: {}, ev: {}, rev: null, revSeen: false, nb: 0, pick: -1, dr: null, drEnd: false, tg: null, last: null,
+    st: { perfect: 0, good: 0, poor: 0, miss: 0, out: 0 }, bs: { hits: 0, perfect: 0, over: 0 } };
   inMatch(true); startInnings(0); snapCam();
 }
-function netsPick() {      // who bowls the next over: someone of the type you asked for, and not the same man twice if there is a choice
+function netType() { const dr = G.M.dr; return dr ? dr.d.type || 'mix' : store.netType; }
+function netLen() { const dr = G.M.dr; return dr ? dr.d.len : store.netLen; }
+function netBatters() {      // batting nets: the batter you chose. Bowling nets: a right-hander to bowl at.
+  const i = G.M.nets === 'bowl' ? Math.max(0, G.inn.bat.findIndex(b => b.p.hand === 'R')) : clamp(store.netBat | 0, 0, 10);
+  G.R[0].b = i; G.R[1].b = i ? 0 : 1;
+}
+function netsPick() {
   const inn = G.inn, ok = [];
-  inn.att.forEach((b, i) => { if (store.netType === 'mix' || b.k === store.netType) ok.push(i); });
-  const alt = ok.filter(i => i !== inn.lastB), pool = alt.length ? alt : ok;
-  inn.cur = pool[Math.floor(rnd() * pool.length)] || 0;
+  inn.att.forEach((b, i) => { if (netType() === 'mix' || b.k === netType()) ok.push(i); });
+  const alt = ok.filter(i => i !== inn.cur), pool = alt.length ? alt : ok;
+  inn.cur = pool[Math.floor(rnd() * pool.length)] || 0; G.sel.around = false;
 }
 function netsWord(tm, d) { const ms = Math.round(Math.abs(tm.dist) / d.v2 * 1000), side = tm.dist > 0 ? ' early' : ' late'; return (tm.q === 'perfect' ? 'perfect, ' : '') + ms + ' ms' + side; }
-/* How good a direction is for this ball: how well the stroke suits its line and length, and how far it is from the nearest
-   fielder. Angles and positions are as a right-hander sees them. This is the same judgement the other side's batters make. */
-function rateShot(d, lx, ang, pl, F) {
-  const s = fitFor(d, lx, ang, pl);
-  let sep = 180, near = null, deep = 180, deepF = null;
-  for (const f of F) {
-    let dd = Math.abs(Math.atan2(f[0] - lx, f[1] - SWEET) / D2R - ang); if (dd > 180) dd = 360 - dd;
-    const far = hyp(f[0], f[1]) >= 38, eff = far ? dd / 0.6 : dd;
-    if (eff < sep) { sep = eff; near = f; }
-    if (far && dd < deep) { deep = dd; deepF = f; }
+const DRILLS = [
+  { k: 'drive', name: 'Drive school', n: 10, len: 'full', rule: 'both', what: 'Ten full balls. A point for each one driven along its line and in time.' },
+  { k: 'back', name: 'Back foot', n: 10, len: 'short', rule: 'both', what: 'Ten short balls. A point for each cut or pull, as the line asks, and in time.' },
+  { k: 'late', name: 'Play it late', n: 10, len: 'good', rule: 'both', what: 'Ten on a good length. A point for the right stroke, in time.' },
+  { k: 'york', name: 'Yorker over', n: 6, len: 'yorker', type: 'fast', rule: 'keep', what: 'Six yorkers from a quick. A point for each one you get bat on and keep out.' },
+  { k: 'read', name: 'Read the ball', n: 12, len: 'any', rule: 'shot', what: 'Twelve of anything. A point for choosing the ideal shot, whatever the timing.' },
+  { k: 'time', name: 'Sweet spot', n: 12, len: 'any', rule: 'perfect', what: 'Twelve of anything. A point for every ball timed perfectly.' }
+];
+function openDrills(ended) {
+  const M = G.M, dr = M.dr, list = $('dr-list'), best = store.drills || (store.drills = {});
+  if (ended && dr) {
+    const was = best[dr.d.k] || 0; if (dr.score > was) { best[dr.d.k] = dr.score; save(); }
+    $('dr-h').textContent = dr.d.name + ': ' + dr.score + ' of ' + dr.d.n;
+    $('dr-p').textContent = dr.score > was && was ? 'A new best. It was ' + was + '.' : dr.score === dr.d.n ? 'Every one. Nothing more to learn here.' : 'Your best is ' + Math.max(was, dr.score) + '. Go again, or try another.';
+    if (dr.score >= dr.d.n * 0.7) sfx.win(); M.dr = null; M.drEnd = false; M.rev = null; G.phase = 'break';
+    for (const id of ['batbar', 'review']) $(id).hidden = true;
+  } else { $('dr-h').textContent = 'Drills'; $('dr-p').textContent = 'A set number of balls, scored from the review after each one.'; }
+  list.textContent = '';
+  for (const d of DRILLS) {
+    const b = el('button', '', d.name); b.type = 'button';
+    b.append(el('em', '', best[d.k] ? 'best ' + best[d.k] + '/' + d.n : d.n + ' balls'), el('span', '', d.what));
+    b.onclick = () => { audio(); sfx.tick(); $('drills').hidden = true; M.dr = { d, i: 0, score: 0 }; M.rev = null; M.pick = -1; M.nb = 0; hud(); startBall(); };
+    list.appendChild(b);
   }
-  return { ang, s, sep, near, deep, deepF, v: s * (0.55 + 0.45 * clamp(sep / 40, 0, 1)) * (famOf(ang) === 'fine' ? 0.75 : 1) * (Math.abs(ang) > 160 ? 0.8 : 1) };
+  $('drills').hidden = false;
+}
+function netsBall(res) {
+  const M = G.M, s = M.st, sw = G.swing, r = sw && sw.r;
+  if (M.nets === 'bowl') return bowlNetsBall(res);
+  G.phase = 'dead'; G.fast = 1; G.pend = null; G.wait = res.out ? 1.2 : 0.35; M.nb++;
+  const v = M.rev = makeReview(res), f = v.f, dr = M.dr;
+  const k = res.out ? 'out' : !r || r.block ? null : r.type === 'miss' ? 'miss' : r.type === 'edge' ? 'poor' : r.tm.q;
+  if (k) s[k]++;
+  if (dr) {
+    const rule = dr.d.rule, ok = rule === 'both' ? f.right && f.timed && f.hit : rule === 'shot' ? f.right : rule === 'perfect' ? f.perfect && f.hit : f.hit && !f.out;
+    dr.i++; if (ok) dr.score++;
+    v.drill = dr.d.name + ', ball ' + dr.i + ' of ' + dr.d.n + ': ' + (ok ? 'that one counts.' : rule === 'keep' ? 'no point. It beat you.' : rule === 'perfect' ? 'no point. Not perfectly timed.' : !f.right ? 'no point. Not the ideal shot.' : !f.timed ? 'no point. Mistimed.' : 'no point. Not off the middle.');
+    v.drillOk = ok; if (ok) sfx.good(1);
+    if (dr.i >= dr.d.n) { M.drEnd = true; G.wait = 1.3; }
+  }
+  if (res.out) { say(res.out.how, r ? 'that one gets you out' : 'no shot offered', 'sm'); sfx.bad(); }
+  hud();
+}
+function netHud() {
+  const M = G.M, s = M.st, inn = G.inn, bw = curBw(), box = $('n-stats'), dr = M.dr, bs = M.bs;
+  const cells = M.nets === 'bowl' ? [['On target', bs.hits], ['Balls', M.nb], ['Perfect', bs.perfect], ['This over', bs.over + '/' + (M.nb % 6)], ['Best over', store.bowlBest || 0]]
+    : [['Perfect', s.perfect], ['Good', s.good], ['Off', s.poor], ['Missed', s.miss], ['Out', s.out]];
+  $('n-line').textContent = M.nets === 'bowl' ? bw.pl.s + ', ' + bw.style.toLowerCase() : dr ? dr.d.name + ' \u00B7 ' + dr.i + ' of ' + dr.d.n + ' \u00B7 ' + dr.score + (dr.score === 1 ? ' point' : ' points') : inn.bat[inn.facing].p.s + ' v ' + bw.pl.s + ', ' + bw.style.toLowerCase();
+  box.textContent = '';
+  for (const c of cells) { const d = el('div'); d.append(el('b', '', String(c[1])), el('span', '', c[0])); box.appendChild(d); }
+  measure();
+}
+/* ---- bowling nets: the coach calls a spot, you mark it and let go. The review says how the release was and where it landed. ---- */
+const TARGETS = [
+  { name: 'Good length, off stump', x: 0.55, y: 6.8 }, { name: 'Good length, outside off', x: 1.25, y: 6.8 }, { name: 'Yorker, middle stump', x: 0.05, y: 1.6 },
+  { name: 'Full, outside off', x: 1.1, y: 4 }, { name: 'Wide yorker', x: 1.75, y: 1.7 }, { name: 'Short, at the body', x: -0.25, y: 9.4 }, { name: 'Bouncer, at the body', x: -0.2, y: 12 }
+];
+function pickTarget(bw) {
+  const ok = TARGETS.filter(t => t !== G.M.lastTg && (!bw.spin || t.y < 9));
+  return (G.M.lastTg = ok[Math.floor(rnd() * ok.length)]);
+}
+function bowlNetsBall(res) {
+  const M = G.M, d = G.d, t = M.tg, h = d.h, rel = G.rel || { err: 0 }, sel = G.sel, bs = M.bs, tolY = t.y < 3 ? 0.8 : 1;
+  const dx = (d.bx - t.x * h) * h, dy = d.by - t.y, hit = !d.noball && Math.abs(dx) <= 0.6 && Math.abs(dy) <= tolY;
+  const e = Math.abs(rel.err), g = e <= 0.045 ? 0 : e <= 0.11 ? 1 : e <= 0.2 ? 2 : 3, mark = hyp(sel.bx - t.x * h, sel.by - t.y), off = hyp(d.bx - sel.bx, d.by - sel.by);
+  G.phase = 'dead'; G.fast = 1; G.wait = 0.5; M.nb++;
+  if (hit) { bs.hits++; bs.over++; sfx.good(2); } if (g === 0) bs.perfect++;
+  const miss = [Math.abs(dy) > tolY ? Math.abs(dy).toFixed(1) + ' m too ' + (dy > 0 ? 'short' : 'full') : '', Math.abs(dx) > 0.6 ? Math.abs(dx).toFixed(1) + ' m toward the ' + (dx > 0 ? 'off' : 'leg') + ' side' : ''].filter(Boolean).join(' and ');
+  const k = 9, X = x => 50 - x * k, Y = y => 6 + y * 4.3, n = z => z.toFixed(1);
+  let svg = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="' + n(X(PW)) + '" y="2" width="' + n(2 * PW * k) + '" height="96" rx="2" fill="#DBC993"/>';
+  for (const b of BANDS) svg += '<rect x="' + n(X(PW)) + '" y="' + n(Y(b[1])) + '" width="' + n(2 * PW * k) + '" height="' + n((b[2] - b[1]) * 4.3) + '" fill="' + LENS[b[0]].col + '" opacity=".22"/>';
+  svg += '<g fill="#FFF8DC" stroke="#6B5420" stroke-width=".5"><circle cx="' + n(X(-SW)) + '" cy="6" r="1.5"/><circle cx="50" cy="6" r="1.5"/><circle cx="' + n(X(SW)) + '" cy="6" r="1.5"/></g>';
+  svg += '<ellipse cx="' + n(X(t.x * h)) + '" cy="' + n(Y(t.y)) + '" rx="' + n(0.6 * k) + '" ry="' + n(tolY * 4.3) + '" fill="rgba(224,177,58,.18)" stroke="#E0B13A" stroke-width="1.2" stroke-dasharray="2.5 2"/>';
+  svg += '<circle cx="' + n(X(sel.bx)) + '" cy="' + n(Y(sel.by)) + '" r="3" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="' + n(X(d.bx)) + '" cy="' + n(Y(d.by)) + '" r="2.4" fill="#B3261E" stroke="#4A0D0A" stroke-width=".7"/></svg>';
+  M.rev = { svg, ball: KINDS[d.kind].name.toLowerCase() + ' \u00B7 ' + (d.noball ? 'no ball' : hit ? 'on target' : 'missed'),
+    h1: 'Release', tText: (d.noball ? 'Overstepped' : ['Perfect', 'Good', 'Off', 'Poor'][g]) + ' \u00B7 ' + Math.round(e * 1000) + ' ms ' + (rel.err < 0 ? 'early' : 'late'), tPos: clamp(-rel.err * 8 / 3, -1, 1),
+    tSub: 'Tap as the gold ring closes on the bowler. The nearer the release, the nearer it lands to your mark.',
+    h2: 'Target (gold)', iText: t.name, iSub: d.noball ? 'A no ball never counts. You let go more than 130 ms late.' : hit ? 'Hit.' : 'Missed: ' + miss + '.',
+    h3: 'Where it went (red)', sText: LENS[d.len].name + ', finishing ' + lineName(lineAt(d, 0) * h),
+    sSub: 'It pitched ' + off.toFixed(1) + ' m from your mark (white)' + (mark > 0.6 ? ', and your mark was ' + mark.toFixed(1) + ' m from the middle of the target, so start there.' : '.') + (res.out ? (res.out.how === 'Bowled' ? ' It hit the stumps.' : ' It hit the pads in front: leg before.') : res.wide ? ' It would be called wide.' : '') };
+  M.revSeen = false; M.last = { bx: d.bx, by: d.by }; M.tg = null;
+  if (res.out) say(res.out.how, 'that would be a wicket', 'sm');
+  if (M.nb % 6 === 0) {
+    const best = store.bowlBest || 0; pill('Over: ' + bs.over + ' of 6 on target' + (bs.over > best ? ', a new best' : ''), null, 2.6);
+    if (bs.over > best) { store.bowlBest = bs.over; save(); } bs.over = 0;
+  }
+  hud();
+}
+/* The ideal shot, by the book: length picks the stroke and line picks the direction. lx is the line at the bat and the angle is
+   as a right-hander sees them: positive is the off side, 0 is straight back past the bowler. */
+function idealShot(len, lx) {
+  const off = lx > 1.25, offS = !off && lx > 0.3, pads = lx < -0.3, where = off ? 'outside off stump' : offS ? 'on off stump' : pads ? 'on the pads' : 'on the stumps';
+  if (len === 'yorker') return { ang: clamp(lx * 14, -20, 20), block: true, why: 'A yorker gives you nothing to swing at. Dig it out with a straight bat: a block, or a push back down the ground.' };
+  if (len === 'full' || len === 'toss') return { ang: off ? 45 : offS ? 25 : pads ? -35 : 0, why: 'Full and ' + where + ', so it is there to drive. Get forward and hit it along its line' + (off || offS ? ', through the off side.' : pads ? ', through the leg side.' : ', straight back past the bowler.') };
+  if (len === 'good') return { ang: off ? 128 : offS ? 22 : pads ? -132 : 0, why: 'A good length is too short to drive hard and too full to cut or pull, so play it late and use its pace. It was ' + where + ': ' + (off ? 'open the face and run it down behind point.' : offS ? 'a firm push through the off side.' : pads ? 'turn it away fine on the leg side.' : 'a straight bat, pushed back past the bowler.') };
+  if (len === 'short') return { ang: lx > 0.55 ? 90 : -90, why: 'Short, so go back and hit it square. ' + (lx > 0.55 ? 'It had width on the off side: cut it.' : 'It was at the body: pull it.') };
+  return { ang: lx > 0.9 ? 95 : -100, why: 'A bouncer. ' + (lx > 0.9 ? 'It was wide enough to cut hard, square on the off side.' : 'Hook it behind square on the leg side if you are in position. Letting it go is no shame.') };
 }
 function makeReview(res) {
   const d = G.d, inn = G.inn, sw = G.swing, r = sw && sw.r, pl = inn.bat[inn.facing].p, h = d.h, lx = lineAt(d, SWEET) * h, ws = humanWs();
-  const fs = G.F.filter(f => f.role !== 'bowl'), F = fs.filter(f => f.role !== 'wk').map(f => [f.hx * h, f.hy, f.pos ? f.pos.name.toLowerCase() : 'a fielder']);
-  let best = null;
-  for (let a = -165; a <= 165; a += 5) { const q = rateShot(d, lx, a, pl, F); if (!best || q.v > best.v) best = q; }
-  const out = res.out ? 'out, ' + res.out.how.toLowerCase() : res.wide ? 'wide' : res.noball ? 'no ball' : res.boundary ? (res.boundary === 6 ? 'six' : 'four') : res.runs ? res.runs + (res.runs === 1 ? ' run' : ' runs') : 'no run';
-  const v = { ball: LENS[d.len].name + ' ' + kindName(d.kind, d.bw).toLowerCase() + ' \u00B7 ' + out, tPos: null, tSub: 'Perfect is within ' + Math.round(0.7 * ws / d.v2 * 1000) + ' ms either side for this ball.',
-    map: { h, best: best.ang * h, you: null, F: fs.map(f => [f.hx, f.hy]) } };
-  // timing
+  const reach = !(lx > WIDE_OFF + 0.2 || lx < WIDE_LEG - 0.2), id = idealShot(d.len, lx);
+  const what = res.out ? res.out.how.toLowerCase() : !r ? 'left alone' : r.type === 'miss' ? 'missed' : r.type === 'edge' ? 'edged' : r.block ? 'blocked' : 'hit';
+  const v = { ball: LENS[d.len].name + ' ' + kindName(d.kind, d.bw).toLowerCase() + ', ' + lineName(lx) + ' \u00B7 ' + what, tPos: null,
+    tSub: 'Perfect is within ' + Math.round(0.7 * ws / d.v2 * 1000) + ' ms either side for this ball.', map: { h, best: reach ? id.ang * h : null, you: null } };
   const tm = r && r.tm;
   if (!sw) v.tText = 'No shot';
   else if (!tm) { v.tText = 'Far too early'; v.tPos = 1; }
   else { v.tText = (sw.block ? 'Blocked \u00B7 ' : '') + (tm.q === 'perfect' ? 'Perfect' : tm.q === 'good' ? 'Good' : 'Off') + ' \u00B7 ' + Math.round(Math.abs(tm.dist) / d.v2 * 1000) + ' ms ' + (tm.dist > 0 ? 'early' : 'late'); v.tPos = clamp(tm.dist / 3, -1, 1); }
-  // the shot you chose
-  let you = null;
+  v.iText = !reach ? 'Leave it' : id.block ? 'Block, or a straight push' : shotName(d, id.ang, false);
+  v.iSub = !reach ? 'That one was out of reach. Let it go and take the wide.' : id.why;
   if (!sw) { v.sText = 'Left alone'; v.sSub = Math.abs(lineAt(d, 0)) <= HITW ? 'It was on the stumps, so it needed a shot.' : 'It was missing the stumps, so leaving it was safe.'; }
-  else if (sw.block) { v.sText = 'Block'; v.sSub = 'A dead bat: safe, but no run in it.'; }
+  else if (sw.block) { v.sText = 'Block'; v.sSub = id.block || !reach ? 'The right answer to that ball.' : 'Safe, but there was a scoring shot on offer.'; }
   else {
-    const ang = sw.ang * h, fam = famOf(ang); you = rateShot(d, lx, ang, pl, F); v.map.you = sw.ang;
-    v.sText = shotName(d, ang, sw.loft);
-    const suit = Math.abs(ang) > 160 ? 'A scoop is always a gamble.' : you.s >= 0.85 ? 'It suited the ball well.' : you.s >= 0.6 ? 'It suited the ball fairly well.'
-      : LEN_FIT[fam][d.len] < 0.55 ? (fam === 'drive' ? (d.len === 'yorker' ? 'A yorker is hard to drive.' : 'It was too short to drive.') : fam === 'cross' ? 'It was too full to hit square.' : 'It was the wrong length to play that fine.')
-        : ang > 12 ? 'It was too straight to hit through the off side.' : ang < -12 ? 'It was too wide of the stumps to hit to leg.' : 'It was too wide to hit straight.';
-    const gap = you.sep >= 35 ? 'It went into a gap.' : you.sep >= 18 ? 'It was close to ' + you.near[2] + '.' : 'It went straight at ' + you.near[2] + '.';
-    v.sSub = suit + ' ' + gap + (sw.loft ? (you.deep < 15 ? ' Lofting it was a risk with ' + you.deepF[2] + ' back on the rope.' : ' Nobody was deep on that line, so lofting it was on.') : '');
+    const ang = sw.ang * h, fam = famOf(ang), fit = fitFor(d, lx, ang, pl); let dd = Math.abs(ang - id.ang); if (dd > 180) dd = 360 - dd;
+    v.map.you = sw.ang; v.sText = shotName(d, ang, sw.loft);
+    v.sSub = !reach ? 'It was too wide to reach.' : dd <= 25 ? 'That was the shot.' : Math.abs(ang) > 160 ? 'A scoop is always a gamble.' : fit >= 0.85 ? 'Not the textbook choice, but it suits that ball as well.' : fit >= 0.6 ? 'Playable, but harder to middle than the ideal shot.'
+      : (LEN_FIT[fam][d.len] < 0.55 ? (fam === 'drive' ? (d.len === 'yorker' ? 'A yorker is hard to drive.' : 'It was too short to drive.') : fam === 'cross' ? 'It was too full to hit square.' : 'It was the wrong length to play that fine.')
+        : ang > 12 ? 'It was too straight to hit through the off side.' : ang < -12 ? 'It was too wide of the stumps to hit to leg.' : 'It was too wide to hit straight.') + ' That is how misses and edges happen.';
+    if (sw.loft) v.sSub += ' You lofted it, so any mistiming goes up in the air.';
   }
-  // the best option
-  if (lx > WIDE_OFF + 0.2 || lx < WIDE_LEG - 0.2) v.bText = 'That one was out of reach. Leave it and take the wide.';
-  else if (best.s < 0.45) v.bText = 'There was no good scoring shot to that ball. A block or a leave was the play.';
-  else {
-    const verdict = !you ? '' : Math.abs(you.ang - best.ang) <= 12 || you.v >= best.v * 0.93 ? ' You picked it.' : you.v >= best.v * 0.75 ? ' Yours was nearly as good.' : you.v >= best.v * 0.5 ? ' Yours was a fair option.' : ' Yours gave a lot away.';
-    const bn = shotName(d, best.ang, false), same = you && !verdict.includes('picked') && shotName(d, you.ang, false) === bn;
-    const aim = !same ? '' : Math.abs(best.ang) < Math.abs(you.ang) ? ', aimed straighter than yours' : Math.abs(best.ang) > 118 ? ', aimed finer than yours' : ', aimed squarer than yours';
-    v.bText = bn + aim + '. ' + (best.s >= 0.85 ? 'It suits that ball' : 'Nothing suited that ball better') + (best.sep >= 35 ? ' and nobody was near it.' : ' and it was the widest gap on offer.') + verdict;
-  }
+  let right = false;
+  if (sw && reach) { if (sw.block) right = !!id.block; else { let q = Math.abs(sw.ang * h - id.ang); if (q > 180) q = 360 - q; right = q <= 25; } }
+  v.f = { right, timed: !!tm && tm.q !== 'poor', perfect: !!tm && tm.q === 'perfect', hit: !!r && r.type === 'hit', out: !!res.out };
+  v.h1 = 'Timing'; v.h2 = 'Ideal shot (green line)'; v.h3 = 'Your shot (white line)'; v.svg = reviewMap(v.map);
   return v;
 }
 function reviewMap(m) {
-  const k = 46 / (FR + 2), X = x => 50 + (x - FC.x) * k, Y = y => 50 - (y - FC.y) * k, n = z => z.toFixed(1), bx = X(BATX * m.h), by = Y(PADY);
-  const ln = (a, col, w) => '<line x1="' + n(bx) + '" y1="' + n(by) + '" x2="' + n(bx + Math.sin(a * D2R) * 95) + '" y2="' + n(by - Math.cos(a * D2R) * 95) + '" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"/>';
-  let s = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="rvc"><circle cx="50" cy="50" r="46"/></clipPath></defs><circle cx="50" cy="50" r="48.5" fill="#17553A"/><circle cx="50" cy="50" r="46" fill="#2B874B" stroke="rgba(255,255,255,.85)"/>';
-  s += '<rect x="48.6" y="' + n(Y(PL)) + '" width="2.8" height="' + n(PL * k) + '" fill="#DBC993"/><g clip-path="url(#rvc)">' + ln(m.best, '#7CF0A8', 2.6) + (m.you != null ? ln(m.you, '#fff', 1.7) : '') + '</g>';
-  for (const f of m.F) s += '<circle cx="' + n(X(f[0])) + '" cy="' + n(Y(f[1])) + '" r="2.3" fill="#F4F0E4" stroke="#59606B" stroke-width=".7"/>';
-  return s + '<circle cx="' + n(bx) + '" cy="' + n(by) + '" r="2.7" fill="#FFD23F" stroke="#7A5C00" stroke-width=".7"/></svg>';
+  const cx = 50, cy = 56, n = z => z.toFixed(1), off = m.h > 0 ? 'OFF' : 'LEG', leg = m.h > 0 ? 'LEG' : 'OFF';
+  const ln = (a, col, w) => '<line x1="' + cx + '" y1="' + cy + '" x2="' + n(cx + Math.sin(a * D2R) * 95) + '" y2="' + n(cy - Math.cos(a * D2R) * 95) + '" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="rvc"><circle cx="50" cy="50" r="45"/></clipPath></defs><circle cx="50" cy="50" r="48.5" fill="#1C4A33"/><circle cx="50" cy="50" r="46" fill="#377C4D" stroke="rgba(255,255,255,.85)"/>'
+    + '<rect x="47.4" y="' + (cy - 30) + '" width="5.2" height="33" rx="1" fill="#DBC993"/>'
+    + '<text x="92" y="52" text-anchor="end" font-size="7" font-weight="700" fill="rgba(255,255,255,.6)">' + off + '</text><text x="8" y="52" font-size="7" font-weight="700" fill="rgba(255,255,255,.6)">' + leg + '</text>'
+    + '<g clip-path="url(#rvc)">' + (m.best != null ? ln(m.best, '#7CF0A8', 3.2) : '') + (m.you != null ? ln(m.you, '#fff', 1.8) : '') + '</g>'
+    + '<circle cx="' + cx + '" cy="' + cy + '" r="3.2" fill="#E0B13A" stroke="#6E5208" stroke-width=".8"/></svg>';
 }
 function showReview(on) {
   const v = on && G.M.rev, box = $('review');
   box.hidden = !v; if (!v) return;
-  $('rv-ball').textContent = v.ball; $('rv-map').innerHTML = reviewMap(v.map);
+  $('rv-ball').textContent = v.ball; $('rv-map').innerHTML = v.svg;
+  $('rv-h1').textContent = v.h1; $('rv-h2').textContent = v.h2; $('rv-h3').textContent = v.h3;
+  const dl = $('rv-drill'); dl.hidden = !v.drill; dl.textContent = v.drill || ''; dl.className = v.drillOk ? 'y' : '';
   $('rv-time').textContent = v.tText; $('rv-tsub').textContent = v.tSub;
   const m = $('rv-meter'); m.hidden = v.tPos == null; if (v.tPos != null) m.firstElementChild.style.left = (50 - v.tPos * 50) + '%';
+  $('rv-ideal').textContent = v.iText; $('rv-isub').textContent = v.iSub;
   $('rv-shot').textContent = v.sText; $('rv-ssub').textContent = v.sSub;
-  const b = $('rv-best'); b.textContent = ''; b.append(el('b', '', 'Best option (green line): '), v.bText);
+}
+let guideHeld = false;
+function openGuide() {      // the chart is worked out from the same rule the review uses
+  const box = $('gd-table'); box.textContent = '';
+  for (const t of ['', 'Outside off', 'On the stumps', 'On the pads']) box.appendChild(el('div', 'h', t));
+  for (const len of ['full', 'good', 'short', 'bouncer', 'yorker']) {
+    const l = el('div', 'l'), i = el('i'); i.style.background = LENS[len].col; l.append(i, LENS[len].name.replace(' length', '')); box.appendChild(l);
+    for (const lx of [1.6, 0, -0.8]) { const id = idealShot(len, lx); box.appendChild(el('div', '', id.block ? 'Block or push' : shotName({ len, bw: { spin: false } }, id.ang, false))); }
+  }
+  if (G.M && !G.paused) { G.paused = true; guideHeld = true; }
+  $('guide').hidden = false;
 }
 function openNetSet() {
   const a = v => { store.netType = v; save(); seg('n-type', v, a); }, b = v => { store.netLen = v; save(); seg('n-len', v, b); },
     c = v => { store.netSlow = v === '1'; save(); seg('n-slow', store.netSlow ? 1 : 0, c); }, d = v => { store.netGuide = v === '1'; save(); seg('n-guide', store.netGuide ? 1 : 0, d); };
   seg('n-type', store.netType, a); seg('n-len', store.netLen, b); seg('n-slow', store.netSlow ? 1 : 0, c); seg('n-guide', store.netGuide ? 1 : 0, d);
-  G.paused = true; $('netset').hidden = false;
+  netBatLabel(); G.paused = true; $('netset').hidden = false;
 }
+function netBatLabel() { const p = TEAMS.you.xi[clamp(store.netBat | 0, 0, 10)]; $('n-bat').textContent = p.n + ' \u00B7 ' + (p.hand === 'L' ? 'left' : 'right') + '-hander \u00B7 tap to change'; }
 function showBreak() {
   const M = G.M, a = M.inns[0], youBat = a.human === 'bat';
   $('k-score').textContent = a.runs + '-' + a.wk; $('k-who').textContent = youBat ? 'you made' : 'they made';
@@ -1972,7 +2230,7 @@ function toTitle() {
   G.R = [mkR(0, 0), mkR(1, 1)];
   G.cam.f = 1; G.F = []; applyField(); snapCam();
   inMatch(false); showRun(false);
-  for (const id of ['bowlbar', 'batbar', 'fedbar', 'hint', 'pill', 'call', 'sheet', 'netset', 'coach', 'review']) $(id).hidden = true;
+  for (const id of ['bowlbar', 'batbar', 'fedbar', 'hint', 'pill', 'call', 'sheet', 'netset', 'coach', 'review', 'guide', 'drills', 'netpick']) $(id).hidden = true;
   $('t-best').textContent = store.played ? 'Won ' + store.won + ' of ' + store.played + (store.best ? ' \u00B7 best total ' + store.best : '') : '';
   show('title');
 }
@@ -2019,7 +2277,7 @@ cv.addEventListener('pointerdown', e => {
   if (G.paused || !inn || G.phase === 'idle') return;
   if (G.phase === 'field') { if (G.ed) chartTap(e); return; }
   if (!inn.bowlAI) {
-    if (G.phase === 'pre') { G.drag = e.pointerId; setTarget(e); }
+    if (G.phase === 'pre') { if (!G.bwait) { G.drag = e.pointerId; setTarget(e); } }
     else if (G.phase === 'runup' && G.ru.t > 0.2) release(G.ru.t - G.ru.dur);
     return;
   }
@@ -2072,6 +2330,10 @@ document.addEventListener('keydown', e => {
 });
 $('b-ready').onclick = () => {
   audio(); sfx.tick();
+  if (G.bwait) {      // bowling nets: the review has been read
+    G.bwait = false; G.M.revSeen = true; G.M.last = null; $('batbar').hidden = true; $('review').hidden = true;
+    openBowlBar(); G.camT = zoomView(); pill('Target: ' + G.M.tg.name.toLowerCase(), null, 2.4); return;
+  }
   if (G.phase !== 'pre' || G.ready || !G.inn) return;
   G.ready = true; G.wait = G.fieldView ? 1.0 : 0.45; $('batbar').hidden = true; $('review').hidden = true;
   if (G.fieldView) { G.fieldView = false; G.camT = zoomView(); }
@@ -2088,7 +2350,14 @@ $('b-side').onclick = () => {
   if (G.phase !== 'pre' || !G.inn || G.inn.bowlAI) return;
   G.sel.around = !G.sel.around; setSide(); openBowlBar();
 };
-$('b-setf').onclick = () => { audio(); sfx.tick(); if (G.phase === 'pre' && G.inn && !G.inn.bowlAI) openEditor('pre'); };
+$('b-setf').onclick = () => {
+  audio(); sfx.tick();
+  if (G.phase !== 'pre' || !G.inn || G.inn.bowlAI) return;
+  if (!G.M.nets) return openEditor('pre');
+  const inn = G.inn; inn.cur = (inn.cur + 1) % inn.att.length;      // bowling nets: the next bowler in your attack
+  if (!curBw().kinds.includes(G.sel.kind)) G.sel.kind = curBw().kinds[0];
+  G.M.tg = pickTarget(curBw()); setSide(); openBowlBar(); hud(); pill(curBw().pl.s + ', ' + curBw().style.toLowerCase() + '. Target: ' + G.M.tg.name.toLowerCase(), null, 2.4);
+};
 $('b-fedone').onclick = () => { audio(); sfx.tick(); closeEditor(); };
 $('hud').onclick = () => { audio(); if (G.M) openSheet(); };
 $('b-teams').onclick = () => { audio(); sfx.tick(); openSheet('you'); };
@@ -2096,14 +2365,22 @@ for (const id of ['b-card-k', 'b-card-p', 'b-card-e']) $(id).onclick = () => { a
 $('b-sheet-x').onclick = () => { sfx.tick(); closeSheet(); };
 $('b-myteam').onclick = () => { audio(); sfx.tick(); openSheet('you'); };
 $('b-order').onclick = () => { audio(); sfx.tick(); openSheet('you'); };
-$('b-nets').onclick = () => { audio(); sfx.tick(); startNets(); };
+$('b-nets').onclick = () => { audio(); sfx.tick(); $('netpick').hidden = false; };
 $('b-netset').onclick = () => { audio(); sfx.tick(); openNetSet(); };
+$('n-bat').onclick = () => { audio(); sfx.tick(); store.netBat = ((store.netBat | 0) + 1) % 11; save(); netBatLabel(); };
 $('b-netok').onclick = () => {
   audio(); sfx.tick(); $('netset').hidden = true; G.paused = false;
   if (!G.M || !G.M.nets || G.phase !== 'pre' || G.ready) return;
-  if (store.netType !== 'mix' && curBw().k !== store.netType) netsPick();      // the new bowler comes on straight away
-  startBall();
+  netBatters(); startBall();      // the new batter, bowler and length apply to the very next ball
 };
+$('b-guide').onclick = () => { audio(); sfx.tick(); openGuide(); };
+$('b-guidex').onclick = () => { sfx.tick(); $('guide').hidden = true; if (guideHeld) { guideHeld = false; G.paused = false; } };
+$('b-guide-p').onclick = () => { audio(); sfx.tick(); openGuide(); };
+$('b-drills').onclick = () => { audio(); sfx.tick(); if (G.M && G.M.nets === 'bat' && G.phase === 'pre' && !G.ready) openDrills(false); };
+$('b-drfree').onclick = () => { audio(); sfx.tick(); $('drills').hidden = true; const M = G.M; if (!M || !M.nets) return; const was = M.dr || G.phase === 'break'; M.dr = null; M.drEnd = false; if (was) { M.rev = null; hud(); startBall(); } };
+$('b-nbat').onclick = () => { audio(); sfx.tick(); startNets('bat'); };
+$('b-nbowl').onclick = () => { audio(); sfx.tick(); startNets('bowl'); };
+$('b-nback').onclick = () => { sfx.tick(); $('netpick').hidden = true; };
 $('b-coach').onclick = () => {
   audio(); sfx.tick();
   if (!G.ed) return;
@@ -2122,8 +2399,8 @@ $('b-run').onclick = () => {
 $('b-stay').onclick = () => { audio(); if (G.phase !== 'play') return; G.play.stay = true; G.fast = 3; showRun(false); };
 $('b-bowl').onclick = () => {
   audio(); sfx.tick();
-  if (G.phase !== 'pre' || !G.inn || G.inn.bowlAI) return;
-  const h = $('hint'); h.hidden = store.tipBowl >= 3; h.style.bottom = '';
+  if (G.phase !== 'pre' || !G.inn || G.inn.bowlAI || G.bwait) return;
+  const h = $('hint'); h.hidden = store.tipBowl >= 3 || !!G.M.nets; h.style.bottom = '';
   if (!h.hidden) h.textContent = 'Tap anywhere as the gold ring closes on the bowler. Late is a no ball.';
   beginRunup();
 };
@@ -2160,7 +2437,7 @@ function fit() {
 { const key = $('p-key'); for (const k of ['yorker', 'full', 'good', 'short', 'bouncer']) { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = LENS[k].col; s.append(i, LENS[k].name); key.appendChild(s); } }
 syncSound(); toTitle(); fit();
 const q = new URLSearchParams(location.search);
-if (q.get('debug')) window.__dbg = { G, ball, store, update, STEP, newMatch, startMatch, release, doSwing, startRun, BOWLERS, FIELDS, TEAMS, POS, CH, openEditor, closeEditor, openSheet, startNets, coachField, setXI, setRnd(f) { rnd = f || Math.random; },
+if (q.get('debug')) window.__dbg = { G, ball, store, update, STEP, newMatch, startMatch, release, doSwing, startRun, BOWLERS, FIELDS, TEAMS, POS, CH, openEditor, closeEditor, openSheet, startNets, coachField, fieldIssues, fieldBlock, fieldCount, idealShot, DRILLS, TARGETS, setXI, setRnd(f) { rnd = f || Math.random; },
   sim(n, overs, diff) {
     const out = [];
     for (let i = 0; i < n; i++) {
