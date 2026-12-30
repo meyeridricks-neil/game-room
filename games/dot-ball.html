@@ -126,7 +126,9 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 #rv-meter em{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.5)}
 #rv-ideal{color:#7CF0A8}
 #fe-info em{font-style:normal;color:var(--gold)}
-#guide,#drills,#netpick{z-index:4}
+#guide,#drills,#netpick,#howto{z-index:4}
+.pair.sk button,#p-skip button{min-height:46px;padding:0 6px;font-size:14.5px}
+#pk-note{font-size:13px;font-style:italic;color:var(--gold)}
 #rv-drill{margin:-3px 0 9px;font-weight:700;color:var(--paper)}
 #rv-drill.y{color:var(--gold)}
 #pk-pp{font-size:12.5px;margin-top:-6px}
@@ -350,6 +352,11 @@ button{letter-spacing:.01em}
       <button type="button" data-v="custom">Custom</button>
     </div>
     <p id="pk-pp" hidden>Powerplay: only two may be outside the ring.</p>
+    <p id="pk-note" hidden></p>
+    <div class="pair sk">
+      <button type="button" id="b-skipo">Skip this over</button>
+      <button type="button" id="b-skipi">Skip the innings</button>
+    </div>
   </div>
 </div>
 
@@ -369,7 +376,23 @@ button{letter-spacing:.01em}
 
 <div id="pause" class="screen over" hidden>
   <div class="card" role="dialog" aria-labelledby="p-h">
-    <h2 id="p-h">How to play</h2>
+    <h2 id="p-h">Paused</h2>
+    <button type="button" class="primary" id="b-resume">Back to the match</button>
+    <div class="pair" id="p-skip">
+      <button type="button" id="b-skipo-p">Skip this over</button>
+      <button type="button" id="b-skipi-p">Skip the innings</button>
+    </div>
+    <button type="button" id="b-how-p">How to play</button>
+    <button type="button" id="b-guide-p">Shot guide</button>
+    <button type="button" id="b-card-p">Teams and scorecard</button>
+    <button type="button" id="b-sound" aria-pressed="true">Sound on</button>
+    <button type="button" id="b-quit">Leave this match</button>
+  </div>
+</div>
+
+<div id="howto" class="screen over" hidden>
+  <div class="card" role="dialog" aria-labelledby="hw-h">
+    <h2 id="hw-h">How to play</h2>
     <ul class="how">
       <li><b>Batting:</b> press Ready, then flick anywhere on the screen toward where you want the ball to go, just as it reaches the bat. Flick out past the big ring to loft it; anything shorter stays on the ground.</li>
       <li><b>Timing:</b> perfect goes where you aimed. Early goes up in the air, late risks bowled or LBW, and a little off can find the edge.</li>
@@ -378,13 +401,10 @@ button{letter-spacing:.01em}
       <li><b>Bowling:</b> pick a delivery, over or around the wicket, tap the pitch where it should land, press Bowl, then tap again as the bowler hits the crease. Tap late and it is a no ball.</li>
       <li><b>Your field:</b> take a ready-made one or tap Custom and place all nine on the chart. It swaps over by itself for left-handers. The rules of the short game apply: two outside the ring in the powerplay and five after it, five at most on the leg side, and a no ball if more than two are behind square on the leg side. Ask the coach for a conventional field to suit the bowler, the batter and the stage of the innings, and why.</li>
       <li><b>Nets:</b> batting or bowling practice with a review after every ball, and drills to score yourself against.</li>
+      <li><b>Skipping:</b> from the pause menu, or when you choose a bowler, you can have the rest of an over or of the innings played out for you.</li>
     </ul>
     <div class="key" id="p-key"></div>
-    <button type="button" class="primary" id="b-resume">Back to the match</button>
-    <button type="button" id="b-guide-p">Shot guide</button>
-    <button type="button" id="b-card-p">Teams and scorecard</button>
-    <button type="button" id="b-sound" aria-pressed="true">Sound on</button>
-    <button type="button" id="b-quit">Leave this match</button>
+    <button type="button" class="primary" id="b-howx">Got it</button>
   </div>
 </div>
 
@@ -789,7 +809,7 @@ const ball = { state: 'none', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, landed: tru
 const G = { phase: 'idle', t: 0, wait: 0, M: null, inn: null, d: null, F: [], R: [], keeper: null, bowler: null, swing: null, plan: null, play: null,
   sel: { kind: 'seam', bx: 0.6, by: 6.8, around: false }, ru: null, pend: null, freeze: 0, fast: 1, paused: false, auto: false, J: null, drag: null, fx: [], broken: null,
   cam: { x: 0, y: 10, s: 20, cy: 400, f: 1 }, camT: null, box: null, human: 'bat', pillT: 0, callT: 0, radar: 1, aim: null,
-  h: 1, side: 1, relX: 1.3, rt: RUNT, bwait: false, rel: null, ready: true, fieldView: false, cov: null, ed: null, barH: 0, edH: 0 };
+  h: 1, side: 1, relX: 1.3, rt: RUNT, skip: null, skipDone: false, note: '', bwait: false, rel: null, ready: true, fieldView: false, cov: null, ed: null, barH: 0, edH: 0 };
 
 /* ---- sound ---- */
 let AC = null, NB = null;
@@ -876,11 +896,12 @@ function startInnings(i) {
   G.R = [mkR(0, 0), mkR(1, 1)];
   if (M.nets) { inn.fpos = []; netBatters(); }
   G.cam.f = humanBats ? 1 : -1; G.camT = null;
-  G.h = handOf(inn.bat[G.R[0].b].p); G.sel.around = false;
+  G.h = handOf(inn.bat[G.R[0].b].p); G.sel.around = false; G.note = '';
   applyField(); setSide();
   startOver();
 }
 function startOver() {
+  if (G.skip === 'over') { G.skipDone = true; return; }      // the skipped over is done: hand the game back
   const inn = G.inn; inn.over = []; inn.ob = 0; inn.prev = inn.prev2 = null;
   if (G.M.nets) return startBall();
   if (inn.bowlAI) { pickAIBowler(); pickAIField(); beginOver(); } else { hud(); showPick(); }
@@ -1294,7 +1315,7 @@ function endInnings() {
   const M = G.M;
   if (!G.auto) for (const id of ['bowlbar', 'batbar', 'hint']) $(id).hidden = true;
   showRun(false);
-  if (M.cur === 0) { if (G.auto) return startInnings(1); G.phase = 'break'; showBreak(); return; }
+  if (M.cur === 0) { if (G.auto && !G.skip) return startInnings(1); G.phase = 'break'; if (!G.auto) showBreak(); return; }
   G.phase = 'done';
   if (!G.auto) showEnd();
 }
@@ -1827,6 +1848,7 @@ function savedField() { const f = store.field; return Array.isArray(f) && f.leng
 function showPick() {
   const inn = G.inn, max = maxOvers(), list = $('pk-list');
   G.phase = 'break'; for (const id of ['bowlbar', 'batbar', 'fedbar', 'hint']) $(id).hidden = true;
+  $('pk-note').textContent = G.note; $('pk-note').hidden = !G.note; G.note = '';
   $('pk-h').textContent = 'Over ' + (Math.floor(inn.balls / 6) + 1) + ': who bowls?';
   list.textContent = '';
   inn.att.forEach((b, i) => {
@@ -2225,12 +2247,12 @@ function showEnd() {
 }
 function toTitle() {
   G.phase = 'idle'; G.M = null; G.inn = null; G.d = null; G.swing = null; G.play = null; G.paused = false; G.J = null; G.human = 'bat'; G.broken = null; G.fx.length = 0;
-  G.ed = null; G.fieldView = false; G.h = 1; G.side = 1; G.relX = 1.3; sheetHeld = false;
+  G.ed = null; G.fieldView = false; G.h = 1; G.side = 1; G.relX = 1.3; sheetHeld = false; G.skip = null; G.note = ''; G.auto = false;
   ball.state = 'none'; ball.trail.length = 0;
   G.R = [mkR(0, 0), mkR(1, 1)];
   G.cam.f = 1; G.F = []; applyField(); snapCam();
   inMatch(false); showRun(false);
-  for (const id of ['bowlbar', 'batbar', 'fedbar', 'hint', 'pill', 'call', 'sheet', 'netset', 'coach', 'review', 'guide', 'drills', 'netpick']) $(id).hidden = true;
+  for (const id of ['bowlbar', 'batbar', 'fedbar', 'hint', 'pill', 'call', 'sheet', 'netset', 'coach', 'review', 'guide', 'drills', 'netpick', 'howto']) $(id).hidden = true;
   $('t-best').textContent = store.played ? 'Won ' + store.won + ' of ' + store.played + (store.best ? ' \u00B7 best total ' + store.best : '') : '';
   show('title');
 }
@@ -2239,12 +2261,43 @@ function startMatch() {
   newMatch(store.overs, store.diff, store.first, false);
   snapCam();
 }
+/* ---- skipping: the rest of this over, or of the innings, is played out by the two sides themselves, at once ---- */
+function skipPlay(scope) {
+  const M = G.M, inn = G.inn;
+  if (!M || M.nets || !inn || G.phase === 'done' || G.phase === 'idle' || (G.phase === 'break' && $('pick').hidden)) return;
+  const was = { bat: inn.batAI, bowl: inn.bowlAI }, r0 = inn.runs, w0 = inn.wk, atPick = G.phase === 'break' || (G.phase === 'field' && !!G.ed && G.ed.from === 'pick');
+  for (const id of ['pause', 'pick', 'fedbar', 'coach', 'bowlbar', 'batbar', 'runbar', 'hint', 'pill', 'call', 'review']) $(id).hidden = true;
+  G.paused = false; G.ed = null; G.pend = null; G.J = null; G.drag = null; G.freeze = 0; G.fieldView = false; G.fast = 1;
+  G.auto = true; G.skip = scope; G.skipDone = false; inn.batAI = inn.bowlAI = true;
+  if (atPick) { pickAIBowler(); pickAIField(); beginOver(); }
+  else {
+    if (G.phase === 'field') G.phase = 'pre';
+    if (G.phase === 'pre') { G.ready = true; G.wait = 0; }
+    if (G.phase === 'flight' && !G.plan && !G.swing && !G.d.passed) G.plan = planAIShot(G.d);      // a ball already on its way is played, not left
+  }
+  let n = 0;
+  while (!G.skipDone && G.phase !== 'done' && G.phase !== 'break' && n++ < 4e6) update(STEP);
+  G.auto = false; G.skip = null; G.skipDone = false; inn.batAI = was.bat; inn.bowlAI = was.bowl; G.fx.length = 0; acc = 0;
+  if (G.phase === 'done') return showEnd();
+  if (G.phase === 'break') return showBreak();
+  const dr = inn.runs - r0, dw = inn.wk - w0, text = 'The over was played for you: ' + dr + (dr === 1 ? ' run' : ' runs') + (dw ? ' and ' + dw + (dw === 1 ? ' wicket' : ' wickets') : '') + '.';
+  G.note = inn.bowlAI ? '' : text; startOver(); snapCam();      // bowling: the note goes on the bowler picker. Batting: a line under the scoreboard.
+  if (inn.bowlAI) pill(text, null, 3.2);
+}
+function skipButton(id, scope) {      // the innings needs a second tap, so that it cannot be skipped by accident
+  const b = $(id), name = scope === 'inns' ? 'Skip the innings' : 'Skip this over'; let t = 0;
+  b.onclick = () => {
+    audio(); sfx.tick();
+    if (scope === 'inns' && Date.now() - t > 3500) { t = Date.now(); b.textContent = 'Tap again to skip'; setTimeout(() => { b.textContent = name; }, 3500); return; }
+    t = 0; b.textContent = name; skipPlay(scope);
+  };
+}
 function setPause(on) {
   if (!G.M || G.phase === 'done') return;
   G.paused = on; $('pause').hidden = !on;
   const nets = !!G.M.nets;
   $('p-h').textContent = 'Paused'; $('b-resume').textContent = nets ? 'Back to the nets' : 'Back to the match'; $('b-quit').hidden = false;
-  $('b-quit').textContent = nets ? 'Leave the nets' : 'Leave this match'; $('b-card-p').hidden = nets;
+  $('b-quit').textContent = nets ? 'Leave the nets' : 'Leave this match'; $('b-card-p').hidden = nets; $('p-skip').hidden = nets || (G.phase === 'break' && $('pick').hidden);
 }
 
 /* ====================== INPUT ====================== */
@@ -2413,7 +2466,10 @@ $('b-play').onclick = () => {
 };
 $('b-back').onclick = () => { sfx.tick(); show('title'); };
 $('b-start').onclick = () => { audio(); sfx.tick(); startMatch(); };
-$('b-how').onclick = () => { audio(); sfx.tick(); $('p-h').textContent = 'How to play'; $('b-resume').textContent = 'Got it'; $('b-quit').hidden = true; $('b-card-p').hidden = true; $('pause').hidden = false; };
+$('b-how').onclick = () => { audio(); sfx.tick(); $('howto').hidden = false; };
+$('b-how-p').onclick = () => { audio(); sfx.tick(); $('howto').hidden = false; };
+$('b-howx').onclick = () => { sfx.tick(); $('howto').hidden = true; };
+skipButton('b-skipo', 'over'); skipButton('b-skipi', 'inns'); skipButton('b-skipo-p', 'over'); skipButton('b-skipi-p', 'inns');
 $('b-hub').onclick = () => { location.href = '../'; };
 $('b-pause').onclick = () => { audio(); sfx.tick(); setPause(true); };
 $('b-resume').onclick = () => { audio(); sfx.tick(); G.paused = false; $('pause').hidden = true; };
@@ -2437,7 +2493,7 @@ function fit() {
 { const key = $('p-key'); for (const k of ['yorker', 'full', 'good', 'short', 'bouncer']) { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = LENS[k].col; s.append(i, LENS[k].name); key.appendChild(s); } }
 syncSound(); toTitle(); fit();
 const q = new URLSearchParams(location.search);
-if (q.get('debug')) window.__dbg = { G, ball, store, update, STEP, newMatch, startMatch, release, doSwing, startRun, BOWLERS, FIELDS, TEAMS, POS, CH, openEditor, closeEditor, openSheet, startNets, coachField, fieldIssues, fieldBlock, fieldCount, idealShot, DRILLS, TARGETS, setXI, setRnd(f) { rnd = f || Math.random; },
+if (q.get('debug')) window.__dbg = { G, ball, store, update, STEP, newMatch, startMatch, release, doSwing, startRun, BOWLERS, FIELDS, TEAMS, POS, CH, openEditor, closeEditor, openSheet, startNets, coachField, fieldIssues, fieldBlock, fieldCount, idealShot, DRILLS, TARGETS, setXI, skipPlay, setRnd(f) { rnd = f || Math.random; },
   sim(n, overs, diff) {
     const out = [];
     for (let i = 0; i < n; i++) {
