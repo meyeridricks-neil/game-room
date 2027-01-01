@@ -1,5 +1,12 @@
 [
   {
+    "file": "chalk-up.html",
+    "title": "Chalk Up",
+    "blurb": "A pool hall that never closes. Play 8-ball, 9-ball or snooker against three regulars, with real spin on the cue ball and chalk on the rail.",
+    "color": "#1B2B26",
+    "thumb": "chalk-up.jpg"
+  },
+  {
     "file": "dot-ball.html",
     "title": "Dot Ball",
     "blurb": "Cricket from above, played with dots. Flick to time your shots and judge the run, then pick a bowler, land it on a length and defend your total.",
