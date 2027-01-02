@@ -132,8 +132,8 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 #rv-meter em{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.5)}
 #rv-ideal{color:#7CF0A8}
 #fe-info em{font-style:normal;color:var(--gold)}
-#guide,#drills,#netpick,#howto{z-index:4}
-.pair.sk button,#p-skip button{min-height:46px;padding:0 6px;font-size:14.5px}
+#guide,#bguide,#drills,#netpick,#howto{z-index:4}
+.pair.sk button,#p-skip button,#p-guides button{min-height:46px;padding:0 6px;font-size:14.5px}
 #pk-note{font-size:13px;font-style:italic;color:var(--gold)}
 #rv-drill{margin:-3px 0 9px;font-weight:700;color:var(--paper)}
 #rv-drill.y{color:var(--gold)}
@@ -148,6 +148,9 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 .gt .h{font:700 10px/1.2 var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .gt .l{font-weight:700;white-space:nowrap}
 .gt .l i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.gt .w{box-shadow:inset 3px 0 0 var(--gold);color:var(--paper)}
+.gt .r{box-shadow:inset 3px 0 0 var(--red)}
+#bg-key i{border-radius:2px;width:4px;height:12px;vertical-align:-2px}
 #batbar #b-ready{flex:1;font-size:20px}
 
 #bowlbar,#fedbar{position:absolute;left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);
@@ -249,6 +252,9 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 .pa{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .pa button{min-height:38px;padding:0 12px;border-radius:4px;background:rgba(255,255,255,.1);font:700 14px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase}
 .bc>.primary{margin:10px 12px 12px;min-height:48px;border-radius:4px;font:700 17px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase}
+#b-sheet-m{margin:-4px 12px 12px;min-height:42px;border-radius:4px;background:rgba(255,255,255,.08);font:700 15px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase}
+.card.bc.pz .rows{max-height:calc(100vh - 312px);max-height:calc(100dvh - 312px)}
+.card.bc.pz.tst .rows{max-height:calc(100vh - 346px);max-height:calc(100dvh - 346px)}
 #netset,#coach{z-index:4}
 #pk-field button{font-size:13.5px;padding:0 2px}
 
@@ -501,9 +507,12 @@ button{letter-spacing:.01em}
       <button type="button" id="b-skipo-p">Skip this over</button>
       <button type="button" id="b-skipi-p">Skip the innings</button>
     </div>
+    <button type="button" id="b-card-p">Scorecard</button>
+    <div class="pair" id="p-guides">
+      <button type="button" id="b-guide-p">Shot guide</button>
+      <button type="button" id="b-bguide-p">Bowling guide</button>
+    </div>
     <button type="button" id="b-how-p">How to play</button>
-    <button type="button" id="b-guide-p">Shot guide</button>
-    <button type="button" id="b-card-p">Teams and scorecard</button>
     <button type="button" id="b-declare" hidden>Declare the innings</button>
     <button type="button" id="b-sound" aria-pressed="true">Sound on</button>
     <button type="button" id="b-quit">Leave this match</button>
@@ -528,9 +537,10 @@ button{letter-spacing:.01em}
       <li><b>Run outs:</b> a runner is home when his bat is over the line, and he carries it out in front of him. A close one goes to the third umpire by itself and costs nobody a review.</li>
       <li><b>Reviews:</b> leg before and a catch behind off the edge are the umpire&rsquo;s to give, and he can be wrong. The third umpire shows you what he sees: ball tracking for leg before, the stump microphone for an edge, and the crease side on in slow motion for a run out. If you are given out, or an appeal of yours is turned down, you may send it upstairs. A failed review is lost; if the ball was only clipping the stumps the decision stands but you keep the review. Three each an innings in a Test, two in an ODI or T20, one in the five-over game. The other side reviews too.</li>
       <li><b>The standard:</b> Club, County or International is how well both sides play. The higher it is, the fewer catches go down, the fewer misfields and wild throws there are, and the less often a stroke finds the edge. A ball skied to a fielder who is under it is nearly always held; the hard ones are hit flat, taken at full stretch or with no time to see them. The keeper has the gloves and drops the least.</li>
-      <li><b>Bowling:</b> pick a delivery, over or around the wicket, tap the pitch where it should land, press Bowl, then tap again as the bowler hits the crease. Tap late and it is a no ball.</li>
+      <li><b>Bowling:</b> pick a delivery, over or around the wicket, tap the pitch where it should land, press Bowl, then tap again as the bowler hits the crease. Tap late and it is a no ball. The bowling guide in the menu has the tactics: what to bowl, to whom, and when.</li>
       <li><b>Your field:</b> take a ready-made one or tap Custom and place all nine on the chart. It swaps over by itself for left-handers. In the white-ball games only two may be outside the ring in the powerplay (four in the middle overs of an ODI) and five after it, with five at most on the leg side. In every game it is a no ball if more than two are behind square on the leg side. A Test has no other limit. Ask the coach for a conventional field to suit the bowler, the batter and the stage of the innings, and why.</li>
       <li><b>Nets:</b> batting or bowling practice with a review after every ball, and drills to score yourself against.</li>
+      <li><b>Pausing:</b> the pause button brings up the scorecard, open on what you are doing: your batting card when you bat, your bowling figures when you bowl. Menu, under it, has the guides, skipping, declaring, the pitch report and the way out.</li>
       <li><b>Skipping:</b> from the pause menu, or when you choose a bowler, you can have the rest of an over or of the innings played out for you.</li>
     </ul>
     <div class="key" id="p-key"></div>
@@ -589,6 +599,29 @@ button{letter-spacing:.01em}
   </div>
 </div>
 
+<div id="bguide" class="screen over" hidden>
+  <div class="card" role="dialog" aria-labelledby="bg-h">
+    <h2 id="bg-h">Choosing the ball</h2>
+    <h3 id="bg-nowh" hidden>Right now</h3>
+    <ul class="how" id="bg-now" hidden></ul>
+    <h3>The plan</h3>
+    <ul class="how">
+      <li><b>Length first.</b> A good length is the stock ball: too short to drive, too full to pull, and hard to time. Full gets driven unless it swings. Short is the easiest length to hit. The yorker and the bouncer are the hardest to time, so keep them as surprises: a yorker that misses is a full toss, and short balls above the shoulder are rationed each over.</li>
+      <li><b>Then the line.</b> Just outside off stump is where the wickets are: he has to play, and the edge goes to the keeper and slips. At the stumps brings bowled and leg before if he is late. On the pads is runs, and a wide in the white-ball games. Well wide of off he leaves alone.</li>
+      <li><b>Never the same ball three times.</b> A batter times the second one better and the third better still. Change the length, the delivery and above all the pace: the slower ball is hard to time, and the quick one straight after it is harder still. Variations are harder to land, so do not live on them.</li>
+      <li><b>Movement takes the edge.</b> Swing, seam and turn do nothing to a stroke out of the middle, but they turn a mistimed one into an edge, turn most of all. Swing wants a new ball pitched up, seam a green pitch, spin a dry or worn pitch and an old ball.</li>
+      <li><b>Pick your moment.</b> A new batter in a Test is at his worst for ten balls, and the tail always picks it late: bring back your best bowler and put the catchers in. A seamer tires after about six overs in a spell, a spinner after ten, and then he loses pace and sprays it.</li>
+      <li><b>Bowl to your field.</b> Slips need the ball outside off stump; a leg-side field needs it at the stumps. Ask the coach for a field and he gives you the line to go with it.</li>
+    </ul>
+    <h3>Where to pitch it</h3>
+    <div class="gt" id="bg-table"></div>
+    <div class="key" id="bg-key"><span><i style="background:var(--gold)"></i>A wicket ball</span><span><i style="background:rgba(255,255,255,.3)"></i>Keeps him quiet</span><span><i style="background:var(--red)"></i>Runs</span></div>
+    <h3>Your bowlers</h3>
+    <ul class="how" id="bg-bowlers"></ul>
+    <button type="button" class="primary" id="b-bguidex">Close</button>
+  </div>
+</div>
+
 <div id="netpick" class="screen over" hidden>
   <div class="card" role="dialog" aria-labelledby="np-h">
     <h2 id="np-h">The nets</h2>
@@ -626,6 +659,7 @@ button{letter-spacing:.01em}
     <p id="sh-sum"></p>
     <div class="rows" id="sh-list"></div>
     <button type="button" class="primary" id="b-sheet-x">Close</button>
+    <button type="button" id="b-sheet-m" hidden>Menu</button>
   </div>
 </div>
 
@@ -950,6 +984,7 @@ function lineName(x) { return x > WIDE_OFF ? 'wide of off' : x > 1.25 ? 'outside
 function std(a) { return a[G.M ? G.M.diff : 1]; }
 const LOOSE = [1.5, 1, 0.75];       // how often hands and throws let a side down
 const EDGY = [1.1, 1, 0.9];        // how often the same stroke finds the edge
+const TEST_EDGE = 1.2;             // and in a Test, with a red ball and catchers round the bat, a little more often still
 const SHARP = [0.8, 1, 1.2];        // how often a shy at the stumps hits
 
 /* ---- the shot: which stroke, how well it suits the ball, how well it was timed ---- */
@@ -1018,7 +1053,7 @@ function resolveShot(d, p, shot, ws, pl) {
      of that, and past it the chance climbs steeply. A ball that swings, cuts or turns multiplies a mistimed stroke's
      trouble but does nothing to one out of the middle, and so does the wrong shot for the ball. Turn counts for more than
      swing: it happens off the pitch, with less time to adjust. */
-  const e = Math.min(3, Math.abs(dist) / ws), x = Math.max(0, e - 0.25), x15 = x * Math.sqrt(x), x2 = x * x, edgy = std(EDGY);
+  const e = Math.min(3, Math.abs(dist) / ws), x = Math.max(0, e - 0.25), x15 = x * Math.sqrt(x), x2 = x * x, edgy = std(EDGY) * (G.M && G.M.fmt === 'test' ? TEST_EDGE : 1);
   if (shot.block) {
     if (chance(0.004 + 0.018 * x2 + (d.len === 'yorker' ? 0.02 : 0) + d.mov * (0.006 + 0.03 * x))) return { type: 'miss', why: 'Beaten', tm, name: 'Block' };
     if (chance((0.003 + 0.02 * x2 + d.mov * (0.012 + 0.1 * x2)) * edgy)) { const a = (180 - U(8, 35)) * D2R, vh = d.v2 * 0.6; return { type: 'edge', name: 'Outside edge', tm, vx: Math.sin(a) * vh, vy: Math.cos(a) * vh, vz: U(0.5, 3) }; }
@@ -1280,7 +1315,8 @@ function startBall() {
   if (!G.auto) {
     $('batbar').hidden = !(youBat || bwait); $('batbar').classList.toggle('n', nets && youBat);
     $('b-field').textContent = 'Field'; $('b-field').hidden = nets; $('b-ready').textContent = bwait ? 'Next ball' : 'Ready';
-    for (const id of ['b-netset', 'b-guide', 'b-drills']) $(id).hidden = !(nets && youBat);
+    for (const id of ['b-netset', 'b-drills']) $(id).hidden = !(nets && youBat);
+    $('b-guide').hidden = !(nets && (youBat || bwait));
     showReview(nets && (youBat || bwait));
   }
   if (!inn.bowlAI && !bwait) openBowlBar(); else if (!G.auto) $('bowlbar').hidden = true;
@@ -2809,7 +2845,7 @@ function closeEditor() {
    With no match on this is the two squads, and where you pick your eleven. Once one is on it is the scorecard: either side's
    batting card or bowling figures, at any point in the match. Tap a name for the player behind the figures. */
 let sheetHeld = false;
-const SH = { tab: 'you', view: 'bat', mode: 'view', open: null, swap: null, msg: '' };
+const SH = { tab: 'you', view: 'bat', mode: 'view', open: null, swap: null, msg: '', pause: false };
 const TAG = { bat: 'Bat', wk: 'Keeper', ar: 'All-round', bowl: 'Bowl' };
 function sheetMode() {
   const M = G.M;
@@ -2817,9 +2853,15 @@ function sheetMode() {
   if (!M.nets && M.brk === 'inns' && M.nextKey === 'you' && !$('brk').hidden) return 'order';   // between innings, before you bat
   return 'view';
 }
-function openSheet(which) {
-  const M = G.M;
-  SH.tab = which || (G.inn && M && !M.nets ? G.inn.bt.key : 'you'); SH.view = 'bat'; SH.inn = null; SH.mode = sheetMode(); SH.open = SH.swap = null; SH.msg = '';
+/* Asked for by name it opens on that side's batting. Otherwise it opens on what you are doing: your batting card while you
+   bat, your bowling figures while you bowl, and in a Test the innings that is being played. From the pause button it is the
+   pause screen itself, with the rest of the menu a tap away. */
+function openSheet(which, pause) {
+  const M = G.M, mid = !!M && !M.nets && !!G.inn;
+  SH.pause = !!pause;
+  SH.tab = which || 'you'; SH.view = !which && mid && G.inn.human === 'bowl' ? 'bowl' : 'bat'; SH.inn = null; SH.mode = sheetMode(); SH.open = SH.swap = null; SH.msg = '';
+  $('b-sheet-x').textContent = SH.pause ? 'Back to the match' : 'Close'; $('b-sheet-m').hidden = !SH.pause;
+  $('sheet').firstElementChild.classList.toggle('pz', SH.pause);
   drawSheet(); $('sh-list').scrollTop = 0;
   if (M && !G.paused) { G.paused = true; sheetHeld = true; }
   $('sheet').hidden = false;
@@ -2937,7 +2979,7 @@ function drawSheet() {
     list.appendChild(f);
   }
 }
-function closeSheet() { $('sheet').hidden = true; SH.swap = null; if (sheetHeld) { sheetHeld = false; G.paused = false; } }
+function closeSheet() { $('sheet').hidden = true; SH.swap = null; if (sheetHeld || SH.pause) { sheetHeld = false; SH.pause = false; G.paused = false; } }
 /* running totals for your squad, across matches: [innings, runs, times out, balls bowled, runs conceded, wickets] */
 function bookCareer() {
   const c = store.career || (store.career = {}), get = n => c[n] || (c[n] = [0, 0, 0, 0, 0, 0]);
@@ -3126,6 +3168,51 @@ function openGuide() {      // the chart is worked out from the same rule the re
   if (G.M && !G.paused) { G.paused = true; guideHeld = true; }
   $('guide').hidden = false;
 }
+/* The bowling guide. The plan is written out in the page; what is worked out here is the state of play (who is in, how old
+   the ball is, what the pitch is doing, how fresh the bowler is) and the chart of where to pitch it. */
+const BG = {      // for each length: outside off, on the stumps, on the pads. w is a wicket ball, r is runs, anything else holds him
+  full: [['w', 'Driven. The edge, if it swings'], ['w', 'Bowled or leg before'], ['r', 'Flicked for runs']],
+  good: [['w', 'The edge, to keeper and slips'], ['', 'Blocked. Leg before if he is late'], ['', 'Tucked away for one']],
+  short: [['r', 'Cut for runs'], ['r', 'Pulled for runs'], ['r', 'Pulled for runs']],
+  bouncer: [['', 'Left alone'], ['w', 'Hooked: a top edge carries'], ['', 'Ducked, or a wide over his head']],
+  yorker: [['', 'Dug out'], ['w', 'Bowled'], ['r', 'Clipped fine, or a leg-side wide']]
+};
+const BG_BOWL = [
+  ['fast', 'Seam up on a good length outside off, with the slips in. The slower ball is the change of pace. The effort ball is quicker and bounces more but is harder to land, and the off-cutter comes back in.'],
+  ['swing', 'Pitch it up: the fuller, the longer it swings. Out-swingers at off stump for the edge, then the in-swinger at the stumps. Best while the ball is new: twenty overs for a red one, six for a white one (twelve in an ODI).'],
+  ['medium', 'No pace to beat the bat, so it is accuracy and cutters: the off-cutter comes in, the leg-cutter leaves him, and both grip on a dry pitch. He holds an end while the strike bowlers rest.'],
+  ['off', 'The off-break turns in to the right-hander: bowl at the stumps with a leg-side field. The arm ball goes straight on, quicker, and the doosra turns the other way for the edge. A slow left-armer is the mirror image: his orthodox ball leaves the right-hander and his carrom ball comes back.'],
+  ['leg', 'The leg-break leaves the right-hander: off stump, with a slip. The googly comes back in, and the flipper skids on fast and low. The hardest to land, and the most dangerous on a worn pitch. A left-armer turns it the other way round.']
+];
+const BG_NAME = { fast: 'Fast', swing: 'Swing', medium: 'Medium pace', off: 'Off-spin', leg: 'Leg-spin' };
+function openBowlGuide() {
+  const M = G.M, inn = G.inn, now = $('bg-now'), live = !!M && !M.nets && !!inn && !inn.bowlAI && G.phase !== 'done' && !inn.done;
+  const item = (box, head, text) => { const l = el('li'); l.append(el('b', '', head), ' ' + text); box.appendChild(l); };
+  now.textContent = ''; now.hidden = $('bg-nowh').hidden = !live;
+  if (live) {
+    const bw = curBw(), f = inn.bowl[inn.cur], st = inn.bat[inn.facing], p = st.p, red = M.fmt === 'test';
+    const age = M.fmt === 'odi' ? inn.balls / 2 : red ? inn.ballAge : inn.balls, n = clamp(1 - age / (red ? 120 : 36), 0, 1), ov = Math.floor(age / 6);
+    item(now, p.s + '.', (red && st.balls < 10 ? 'Not in yet, ' + (st.balls ? st.balls + (st.balls === 1 ? ' ball' : ' balls') + ' faced' : 'yet to face a ball') + '. These are his worst ten balls: attack him.' : st.balls ? 'On ' + st.runs + ' from ' + st.balls + '.' : 'Yet to face a ball.')
+      + (p.bat <= 2 ? ' A tail-ender, who picks the ball late: full and straight.' : '') + (p.hand === 'L' ? ' A left-hander, so his off side is the other side.' : ''));
+    item(now, 'The ball.', (ov < 1 ? 'Brand new' : ov + (ov === 1 ? ' over' : ' overs') + ' old') + ': ' + (n > 0.6 ? 'it is swinging and seaming. Pitch it up.' : n > 0.2 ? 'the shine is going, and the swing with it.' : 'little swing left, but it grips for the spinners.')
+      + (red && !newBallDue() && inn.ballAge >= 120 ? ' A new one is due after ' + F().newBall + ' overs.' : red && newBallDue() ? ' A new one is there for the taking when you next choose a bowler.' : ''));
+    item(now, red ? 'Day ' + M.day + '.' : GR.name + '.', pitchReport());
+    item(now, bw.pl.s + '.', bw.style + (['pace', 'accurate', 'mover'].includes(bw.pl.tr) ? ', ' + STRENGTH[bw.pl.tr].toLowerCase() : '') + '. '
+      + (tiredness(bw, f) > 0 ? 'He is tiring: slower, and less accurate. Rest him after this over.' : 'He is fresh.'));
+    if (inn.fh) item(now, 'Free hit.', 'Nothing but a run out can dismiss him this ball, so bowl to save runs.');
+    else if (inn.bnc >= F().bouncers) item(now, 'Short balls.', 'You have had ' + (F().bouncers === 1 ? 'your one' : 'both') + ' above the shoulder this over. Another is a no ball.');
+  }
+  const box = $('bg-table'); box.textContent = '';
+  for (const t of ['', 'Outside off', 'On the stumps', 'On the pads']) box.appendChild(el('div', 'h', t));
+  for (const len of ['full', 'good', 'short', 'bouncer', 'yorker']) {
+    const l = el('div', 'l'), i = el('i'); i.style.background = LENS[len].col; l.append(i, LENS[len].name.replace(' length', '')); box.appendChild(l);
+    for (const c of BG[len]) box.appendChild(el('div', c[0], c[1]));
+  }
+  const list = $('bg-bowlers'), mine = live ? curBw().k : null; list.textContent = '';
+  for (const b of BG_BOWL.slice().sort((x, y) => (y[0] === mine) - (x[0] === mine))) item(list, b[0] === mine ? curBw().style + ', bowling now.' : BG_NAME[b[0]] + '.', b[1]);
+  if (G.M && !G.paused) { G.paused = true; guideHeld = true; }
+  $('bguide').hidden = false; $('bguide').scrollTop = 0;
+}
 function openNetSet() {
   const a = v => { store.netType = v; save(); seg('n-type', v, a); }, b = v => { store.netLen = v; save(); seg('n-len', v, b); },
     c = v => { store.netSlow = v === '1'; save(); seg('n-slow', store.netSlow ? 1 : 0, c); }, d = v => { store.netGuide = v === '1'; save(); seg('n-guide', store.netGuide ? 1 : 0, d); };
@@ -3181,7 +3268,7 @@ function toTitle() {
   G.R = [mkR(0, 0), mkR(1, 1)];
   G.cam.f = 1; G.F = []; G.hl = null; setGround(store.ground); applyField(); snapCam();
   inMatch(false); showRun(false);
-  for (const id of ['bowlbar', 'batbar', 'fedbar', 'hint', 'pill', 'call', 'sheet', 'netset', 'coach', 'review', 'guide', 'drills', 'netpick', 'howto', 'drs']) $(id).hidden = true;
+  for (const id of ['bowlbar', 'batbar', 'fedbar', 'hint', 'pill', 'call', 'sheet', 'netset', 'coach', 'review', 'guide', 'bguide', 'drills', 'netpick', 'howto', 'drs']) $(id).hidden = true;
   G.rvw = null;
   $('t-best').textContent = store.played ? 'Won ' + store.won + ' of ' + store.played + (store.best ? ' \u00B7 best total ' + store.best : '') : '';
   { const s = savedMatch(), b = $('b-resume-m'), n = s && s.inns[s.cur]; b.hidden = !s; $('b-play').classList.toggle('primary', !s);
@@ -3241,10 +3328,15 @@ function skipButton(id, scope) {      // the innings needs a second tap, so that
     t = 0; b.textContent = name; skipPlay(scope);
   };
 }
-function setPause(on) {
+/* Pausing a match brings up the scorecard. The menu is behind its Menu button, and is all there is in the nets. */
+function setPause(on, menu) {
   if (!G.M || G.phase === 'done') return;
-  G.paused = on; $('pause').hidden = !on;
   const nets = !!G.M.nets;
+  if (!on) { G.paused = false; $('pause').hidden = true; if (SH.pause) closeSheet(); return; }
+  G.paused = true;
+  if (!nets && !menu) { $('pause').hidden = true; return openSheet(null, true); }
+  if (SH.pause) { SH.pause = false; SH.swap = null; $('sheet').hidden = true; }
+  $('pause').hidden = false;
   $('p-h').textContent = 'Paused'; $('b-resume').textContent = nets ? 'Back to the nets' : 'Back to the match'; $('b-quit').hidden = false;
   $('b-quit').textContent = nets ? 'Leave the nets' : 'Leave for now: it is saved'; $('b-card-p').hidden = nets; $('p-skip').hidden = nets || (G.phase === 'break' && $('pick').hidden);
   $('b-abandon').hidden = nets; $('b-declare').hidden = nets || G.M.fmt !== 'test' || G.inn.human !== 'bat' || !!G.inn.target || G.phase !== 'pre';
@@ -3364,9 +3456,11 @@ $('b-setf').onclick = () => {
   G.M.tg = pickTarget(curBw()); setSide(); openBowlBar(); hud(); pill(curBw().pl.s + ', ' + curBw().style.toLowerCase() + '. Target: ' + G.M.tg.name.toLowerCase(), null, 2.4);
 };
 $('b-fedone').onclick = () => { audio(); sfx.tick(); closeEditor(); };
-$('hud').onclick = () => { audio(); if (G.M) openSheet(); };
+$('hud').onclick = () => { audio(); if (!G.M) return; if (!G.M.nets && G.phase !== 'done' && $('brk').hidden) setPause(true); else openSheet(); };
 $('b-teams').onclick = () => { audio(); sfx.tick(); openSheet('you'); };
-for (const id of ['b-card-k', 'b-card-p', 'b-card-e']) $(id).onclick = () => { audio(); sfx.tick(); openSheet(); };
+for (const id of ['b-card-k', 'b-card-e']) $(id).onclick = () => { audio(); sfx.tick(); openSheet(); };
+$('b-card-p').onclick = () => { audio(); sfx.tick(); setPause(true); };
+$('b-sheet-m').onclick = () => { audio(); sfx.tick(); setPause(true, true); };
 $('b-sheet-x').onclick = () => { sfx.tick(); closeSheet(); };
 $('b-myteam').onclick = () => { audio(); sfx.tick(); openSheet('you'); };
 $('b-order').onclick = () => { audio(); sfx.tick(); openSheet('you'); };
@@ -3378,9 +3472,10 @@ $('b-netok').onclick = () => {
   if (!G.M || !G.M.nets || G.phase !== 'pre' || G.ready) return;
   netBatters(); startBall();      // the new batter, bowler and length apply to the very next ball
 };
-$('b-guide').onclick = () => { audio(); sfx.tick(); openGuide(); };
-$('b-guidex').onclick = () => { sfx.tick(); $('guide').hidden = true; if (guideHeld) { guideHeld = false; G.paused = false; } };
+$('b-guide').onclick = () => { audio(); sfx.tick(); if (G.M && G.M.nets === 'bowl') openBowlGuide(); else openGuide(); };
+for (const g of ['guide', 'bguide']) $('b-' + g + 'x').onclick = () => { sfx.tick(); $(g).hidden = true; if (guideHeld) { guideHeld = false; G.paused = false; } };
 $('b-guide-p').onclick = () => { audio(); sfx.tick(); openGuide(); };
+$('b-bguide-p').onclick = () => { audio(); sfx.tick(); openBowlGuide(); };
 $('b-drills').onclick = () => { audio(); sfx.tick(); if (G.M && G.M.nets === 'bat' && G.phase === 'pre' && !G.ready) openDrills(false); };
 $('b-drfree').onclick = () => { audio(); sfx.tick(); $('drills').hidden = true; const M = G.M; if (!M || !M.nets) return; const was = M.dr || G.phase === 'break'; M.dr = null; M.drEnd = false; if (was) { M.rev = null; hud(); startBall(); } };
 $('b-nbat').onclick = () => { audio(); sfx.tick(); startNets('bat'); };
@@ -3462,7 +3557,7 @@ function fit() {
 { const key = $('p-key'); for (const k of ['yorker', 'full', 'good', 'short', 'bouncer']) { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = LENS[k].col; s.append(i, LENS[k].name); key.appendChild(s); } }
 syncSound(); toTitle(); fit();
 const q = new URLSearchParams(location.search);
-if (q.get('debug')) window.__dbg = { G, ball, store, update, STEP, newMatch, startMatch, release, doSwing, startRun, BOWLERS, FIELDS, TEAMS, POS, CH, openEditor, closeEditor, openSheet, startNets, coachField, fieldIssues, fieldBlock, fieldCount, idealShot, DRILLS, TARGETS, setXI, skipPlay, setRnd(f) { rnd = f || Math.random; },
+if (q.get('debug')) window.__dbg = { G, ball, store, update, STEP, newMatch, startMatch, release, doSwing, startRun, BOWLERS, FIELDS, TEAMS, POS, CH, openEditor, closeEditor, openSheet, setPause, openBowlGuide, SH, startNets, coachField, fieldIssues, fieldBlock, fieldCount, idealShot, DRILLS, TARGETS, setXI, skipPlay, setRnd(f) { rnd = f || Math.random; },
   sim(n, fmt, diff, opt) {
     const out = [];
     for (let i = 0; i < n; i++) {
