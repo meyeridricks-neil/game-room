@@ -59,6 +59,8 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 .sb1 .ov small{font-size:11px;font-weight:500;color:var(--muted)}
 .sb1 .ov #h-pp{margin-left:5px;font-weight:800;color:var(--gold);letter-spacing:.04em}
 .sb1 .ln{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;padding:0 4px 0 8px;font:700 11px/1.15 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--gold);text-align:right}
+.sb1 .ln.turn{animation:lnturn .3s ease-out}
+@keyframes lnturn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .sb2{display:grid;grid-template-columns:1.12fr 1fr;border-top:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
 .sb2>div{padding:5px 9px 6px;min-width:0}
 .sb2>div+div{border-left:1px solid rgba(255,255,255,.12)}
@@ -164,7 +166,7 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 .row button.primary{flex:1;font-size:18px;background:var(--paper)}
 
 /* the umpire's decision and the review: the same television graphic as the scorecard */
-#drs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 22px);width:min(360px,calc(100% - 24px));z-index:3;overflow:hidden;border-radius:8px;
+#drs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);width:min(380px,calc(100% - 16px));z-index:3;overflow:hidden;border-radius:8px;
   background:#0C1D15;box-shadow:0 12px 34px rgba(0,0,0,.5),0 0 0 1px var(--rule);font-family:var(--cond)}
 .drh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;padding:0 14px;background:#13271D}
 .drh span{font:700 14px/1.1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -172,6 +174,7 @@ button:disabled{opacity:.42;cursor:default;transform:none}
 .drh b.o{background:var(--red);color:#FFF6E8}
 .drh b.n{background:#2E8B57;color:#fff}
 .drh b.w{background:rgba(255,255,255,.14);color:var(--paper)}
+#drs-cv{display:block;width:100%;height:196px;background:#08150F}
 #drs-rows p{padding:10px 14px 11px;font:600 15.5px/1.3 var(--cond);letter-spacing:.02em;color:var(--paper)}
 .dr{display:flex;align-items:center;justify-content:space-between;min-height:38px;padding:0 14px;border-top:1px solid rgba(255,255,255,.08)}
 .dr span{font:700 13.5px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -323,6 +326,7 @@ button{letter-spacing:.01em}
 <div id="hint" hidden></div>
 <div id="drs" aria-live="polite" hidden>
   <div class="drh"><span id="drs-k"></span><b id="drs-d"></b></div>
+  <canvas id="drs-cv" hidden></canvas>
   <div id="drs-rows"></div>
   <div class="row" id="drs-btn" hidden><button type="button" id="b-rv-no">Walk off</button><button type="button" class="primary" id="b-rv-yes">Review</button></div>
 </div>
@@ -522,7 +526,7 @@ button{letter-spacing:.01em}
       <li><b>The grounds:</b> the MCG is big and round, Lord&rsquo;s is long and narrow with a slope the ball runs down, and Newlands is small and lopsided. The deep fielders stand where the rope is.</li>
       <li><b>No balls and wides:</b> overstepping, a full toss above the waist, and too many short balls above the shoulder in an over (one in a T20, two in an ODI or a Test) are no balls: a run, the ball again, and nothing but a run out can dismiss the batter. In the white-ball games the next ball is a free hit, and anything down the leg side is a wide. Over the batter&rsquo;s head is a wide anywhere.</li>
       <li><b>Run outs:</b> a runner is home when his bat is over the line, and he carries it out in front of him. A close one goes to the third umpire by itself and costs nobody a review.</li>
-      <li><b>Reviews:</b> leg before and a catch behind off the edge are the umpire&rsquo;s to give, and he can be wrong. If you are given out, or an appeal of yours is turned down, you may send it upstairs. A failed review is lost; if the ball was only clipping the stumps the decision stands but you keep the review. Three each an innings in a Test, two in an ODI or T20, one in the five-over game. The other side reviews too.</li>
+      <li><b>Reviews:</b> leg before and a catch behind off the edge are the umpire&rsquo;s to give, and he can be wrong. The third umpire shows you what he sees: ball tracking for leg before, the stump microphone for an edge, and the crease side on in slow motion for a run out. If you are given out, or an appeal of yours is turned down, you may send it upstairs. A failed review is lost; if the ball was only clipping the stumps the decision stands but you keep the review. Three each an innings in a Test, two in an ODI or T20, one in the five-over game. The other side reviews too.</li>
       <li><b>The standard:</b> Club, County or International is how well both sides play. The higher it is, the fewer catches go down, the fewer misfields and wild throws there are, and the less often a stroke finds the edge. A ball skied to a fielder who is under it is nearly always held; the hard ones are hit flat, taken at full stretch or with no time to see them. The keeper has the gloves and drops the least.</li>
       <li><b>Bowling:</b> pick a delivery, over or around the wicket, tap the pitch where it should land, press Bowl, then tap again as the bowler hits the crease. Tap late and it is a no ball.</li>
       <li><b>Your field:</b> take a ready-made one or tap Custom and place all nine on the chart. It swaps over by itself for left-handers. In the white-ball games only two may be outside the ring in the powerplay (four in the middle overs of an ODI) and five after it, with five at most on the leg side. In every game it is a no ball if more than two are behind square on the leg side. A Test has no other limit. Ask the coach for a conventional field to suit the bowler, the batter and the stage of the innings, and why.</li>
@@ -1355,7 +1359,7 @@ function facingRunner() { return G.R.find(r => r.b === G.inn.facing) || G.R[0]; 
 function through(o) {
   const d = G.d, x = lineAt(d, PADY) * d.h, res = { runs: 0 }, sr = G.swing && G.swing.r;
   if (!o.out && !o.pad && !o.heard && sr && sr.type === 'miss' && sr.tm && !d.safe && !G.M.nets && x < wideOff() && x > wideLeg() && !d.high && chance(0.08)) {
-    return appeal({ kind: 'edge', title: 'Caught behind', given: chance(0.35), truth: false, call: false, credible: true, rows: [['Bat', 'No edge', 'g']],
+    return appeal({ kind: 'edge', title: 'Caught behind', lead: 2.3, hand: d.h, given: chance(0.35), truth: false, call: false, credible: true, rows: [['Bat', 'No edge', 'g']],
       out: () => { sfx.take(); finishBall({ runs: 0, out: { how: 'Caught behind', r: facingRunner(), f: G.keeper } }); }, not: () => through({ heard: true }) });
   }
   if (o.out) { res.out = { how: o.out, r: facingRunner() }; if (o.out === 'Bowled') breakStumps(0); else sfx.take(); }
@@ -1371,13 +1375,15 @@ function through(o) {
    shown to be only clipping the stumps stays with the decision on the field (umpire's call), and that review is not lost. */
 function lbwAppeal(d) {
   const s = posAt(d, timeAtY(d, 0)), legSide = d.by > PADY && d.bx * d.h < -HITW - 0.05;      // pitched outside leg stump: never out, whatever it would have hit
-  const m = Math.min(HITW - Math.abs(s.x), 0.9 - s.z), hitting = m >= 0, truth = hitting && !legSide;
+  const ix = posAt(d, timeAtY(d, PADY)).x * d.h, wide = ix < -HITW - 0.05;      // struck outside the line of leg stump: not out either
+  const m = Math.min(HITW - Math.abs(s.x), 0.9 - s.z), hitting = m >= 0, truth = hitting && !legSide && !wide;
   if (G.M.nets) return through(truth && !d.safe ? { out: 'LBW' } : { pad: true });
-  const pOut = d.safe ? 0 : legSide ? (hitting ? 0.1 : 0) : m >= 0.2 ? 0.93 : m >= 0 ? 0.55 : m > -0.25 ? 0.2 : m > -0.5 ? 0.04 : 0;
+  const pOut = d.safe ? 0 : legSide || wide ? (hitting ? 0.1 : 0) : m >= 0.2 ? 0.93 : m >= 0 ? 0.55 : m > -0.25 ? 0.2 : m > -0.5 ? 0.04 : 0;
   if (!pOut) return through({ pad: true });      // nobody even asks
   const rows = [['Pitching', d.by <= PADY ? 'On the full' : legSide ? 'Outside leg' : Math.abs(d.bx) <= HITW + 0.05 ? 'In line' : 'Outside off', legSide ? 'g' : 'r']];
-  if (!legSide) rows.push(['Impact', 'In line', 'r'], ['Wickets', !hitting ? 'Missing' : m < 0.2 ? 'Umpire\u2019s call' : 'Hitting', !hitting ? 'g' : m < 0.2 ? 'a' : 'r']);
-  appeal({ kind: 'lbw', title: 'LBW', given: chance(pOut), truth, call: truth && m < 0.2, credible: m > -0.4, rows, out: () => through({ out: 'LBW' }), not: () => through({ pad: true }) });
+  if (!legSide) rows.push(['Impact', wide ? 'Outside leg' : 'In line', wide ? 'g' : 'r']);
+  if (!legSide && !wide) rows.push(['Wickets', !hitting ? 'Missing' : m < 0.2 ? 'Umpire\u2019s call' : 'Hitting', !hitting ? 'g' : m < 0.2 ? 'a' : 'r']);
+  appeal({ kind: 'lbw', title: 'LBW', lead: 1.5, d, given: chance(pOut), truth, call: truth && m < 0.2, credible: m > -0.4, rows, out: () => through({ out: 'LBW' }), not: () => through({ pad: true }) });
 }
 function appeal(a) {
   const inn = G.inn; a.side = a.given ? 'bat' : 'fld'; a.mine = inn.human === (a.given ? 'bat' : 'bowl');
@@ -1411,9 +1417,9 @@ function stepAppeal(dt) {
   }
   else if (v.stage === 'theirs' && v.t > 1.4) startReview();
   else if (v.stage === 'rev') {
-    const n = Math.min(a.rows.length + 1, Math.floor(v.t / 0.95));
+    const L = a.lead || 0.6, n = v.t < L ? 0 : Math.min(a.rows.length + 1, 1 + Math.floor((v.t - L) / 1.0));
     if (n !== v.n) { v.n = n; if (n > a.rows.length && v.fin == null) { v.fin = reviewed(a); if (v.fin) sfx.bad(); else sfx.good(1); } else sfx.tick(); drsPaint(); }
-    if (v.fin != null && v.t > 0.95 * (a.rows.length + 1) + 1.8) settle(a, v.fin);
+    if (v.fin != null && v.t > L + a.rows.length + 2.1) settle(a, v.fin);
   }
 }
 function drsPaint() {
@@ -1428,6 +1434,7 @@ function drsPaint() {
     a.rows.slice(0, v.n).forEach(r => { const e = el('div', 'dr'); e.append(el('span', '', r[0]), el('b', r[2], r[1])); rows.appendChild(e); });
     if (fin) rows.appendChild(el('p', '', a.ref ? (v.fin ? 'Short of his ground.' : 'He has made his ground, and the run counts.') : v.fin !== a.given ? 'Overturned. The review is kept.' : a.call ? 'Umpire\u2019s call. The decision stands and the review is kept.' : 'The decision stands. ' + (left === 0 ? 'No reviews left.' : left === 1 ? 'One review left.' : left + ' reviews left.')));
   }
+  $('drs-cv').hidden = v.stage !== 'rev';
   $('drs-btn').hidden = v.stage !== 'ask';
   if (v.stage === 'ask') { $('b-rv-yes').textContent = 'Review \u00B7 ' + left + ' left'; $('b-rv-no').textContent = a.given ? 'Walk off' : 'Play on'; }
 }
@@ -1437,12 +1444,17 @@ function drsPaint() {
    way, the umpire sends it upstairs, as umpires do: nobody has to ask and it costs no review. */
 const RUNLEN = PL - 2 * CR, BATREACH = 1.2, REFER = 1.5;
 function shortBy(r) { return (1 - r.p) * RUNLEN - BATREACH; }      // how far the bat is from the line: more than nothing is out
+/* r is the runner heading for the end where the wicket has been broken. With neither batter in his ground, that end belongs
+   to whoever is nearer it (Law 30.2): once they have crossed that is r, but before they cross it is the batter who has
+   just left it, and he is the one who is out. Either way the run in progress does not count; the ones already completed do. */
 function runOut(r, out) {
+  out.at = r.to;
+  if (r.p < 0.5) { out.r = G.R.find(q => q !== r); ev('ro:out'); return finishPlay({ out }); }      // not yet crossed: nowhere near, and no need to look again
   const m = shortBy(r), isOut = m > 0, by = x => x < 0.15 ? 'by a whisker' : 'by ' + x.toFixed(1) + ' m';
   const home = () => { for (const q of G.R) if (q.run) { q.p = 1; q.run = false; q.end = q.to; } G.play.runs++; finishPlay({}); };      // the two of them run in step: he is home, so the run counts
   if (Math.abs(m) >= REFER || G.auto) { ev('ro:' + (isOut ? 'out' : 'home')); return isOut ? finishPlay({ out }) : home(); }
   ev('ro:referred:' + (isOut ? 'out' : 'home'));
-  const a = { kind: 'runout', ref: true, title: 'Run out', given: isOut, truth: isOut, call: false, side: 'bat', mine: false, rows: [['The bat', isOut ? 'Short ' + by(m) : 'Home ' + by(-m), isOut ? 'r' : 'g']], out: () => finishPlay({ out }), not: home };
+  const a = { kind: 'runout', ref: true, title: 'Run out', lead: 2.7, m, hit: out.note === 'direct hit', given: isOut, truth: isOut, call: false, side: 'bat', mine: false, rows: [['The bat', isOut ? 'Short ' + by(m) : 'Home ' + by(-m), isOut ? 'r' : 'g']], out: () => finishPlay({ out }), not: home };
   G.phase = 'appeal'; G.rvw = { a, stage: 'rev', t: 0, n: 0, fin: null };
   showRun(false); drsPaint();
 }
@@ -1475,6 +1487,7 @@ function doSwing(shot) {
   G.phase = 'play';
   G.play = { t: 0, runs: 0, r, plan: null, replan: 0, stay: false, over: false, aiT: 0.22, risk: lerp(0.3, -0.06, aggression()) + U(-0.2, 0.2) };
   for (const f of G.F) { f.sx = f.x; f.sy = f.y; }
+  G.bowler.react = r.block || r.push ? 0.12 : 0.4;      // a ball played softly back down the pitch: he is following through and onto it at once
   planField();
   if (!inn.batAI) showRun(true);
   if (!G.auto && !G.freeze && !r.block) G.freeze = 0.05;
@@ -1498,10 +1511,14 @@ function planField() {
     S.push({ t: i * 0.05, x: b.x, y: b.y, z: b.z, landed: b.landed });
     if (b.z <= 0 && b.vz === 0 && hyp(b.vx, b.vy) < 0.15) break;
   }
+  /* A ball dropped on the pitch in front of the batter is not for the keeper or the slips: they would have to come through the
+     stumps and the striker to reach it. The bowler, following through, or a fielder in front of the wicket picks it up,
+     and the keeper goes to the stumps. */
+  const inFront = q => q.y > 0.3 && q.y < 13 && Math.abs(q.x) < 4.5, behind = f => f === G.keeper || f.role === 'slip';
   const cands = [], busy = [];
   for (const f of G.F) {
     const rc = Math.max(0, f.react - P.t, f.stun);
-    for (const s of S) { if (s.z > CATCH_Z) continue; if (hyp(f.x - s.x, f.y - s.y) - REACH * 0.95 <= Math.max(0, s.t - rc) * FSPD) { cands.push({ f, s }); break; } }
+    for (const s of S) { if (s.z > CATCH_Z || (behind(f) && inFront(s))) continue; if (hyp(f.x - s.x, f.y - s.y) - REACH * 0.95 <= Math.max(0, s.t - rc) * FSPD) { cands.push({ f, s }); break; } }
   }
   cands.sort((a, c) => a.s.t - c.s.t);
   for (const f of G.F) { f.tx = f.hx; f.ty = f.hy; }
@@ -1510,7 +1527,7 @@ function planField() {
     const s = cands[0].s; P.plan = { at: P.t + s.t, x: s.x, y: s.y, rope: false, air: !s.landed };
   } else {
     const e = S.length ? S[S.length - 1] : b; let best = null, bd = 1e9;
-    for (const f of G.F) { const dd = Math.max(0, f.react - P.t, f.stun) + hyp(f.x - e.x, f.y - e.y) / FSPD; if (dd < bd) { bd = dd; best = f; } }
+    for (const f of G.F) { if (behind(f) && inFront(e)) continue; const dd = Math.max(0, f.react - P.t, f.stun) + hyp(f.x - e.x, f.y - e.y) / FSPD; if (dd < bd) { bd = dd; best = f; } }
     if (best) { best.tx = e.x; best.ty = e.y; busy.push(best); }
     P.plan = { at: P.t + (rope ? e.t || 0 : Math.max(e.t || 0, bd - REACH / FSPD)), x: e.x, y: e.y, rope, air: false };
   }
@@ -1615,6 +1632,7 @@ function stepPlay(dt) {
     P.replan -= dt; if (P.replan <= 0) { planField(); P.replan = 0.3; }
     for (const f of G.F) {
       if (f.stun > 0 || ball.z > CATCH_Z || hyp(f.x - ball.x, f.y - ball.y) > REACH) continue;
+      if ((f === G.keeper || f.role === 'slip') && ball.landed && ball.y > 0.3 && ball.y < 13 && Math.abs(ball.x) < 4.5) continue;      // not his ball: see planField
       const v = hyp(ball.vx, ball.vy);
       if (!ball.landed) {
         const p = catchOdds(f);
@@ -1624,7 +1642,7 @@ function stepPlay(dt) {
           if (!d.safe) {
             const out = { how: f.role === 'wk' ? 'Caught behind' : f.role === 'bowl' ? 'Caught and bowled' : 'Caught', note: f.pos ? 'at ' + f.pos.name.toLowerCase() : '', r: facingRunner(), f };
             if (P.r.type === 'edge' && (f.role === 'wk' || f.role === 'slip')) {      // a thin one: did he hit it? The umpire has to hear it
-              return appeal({ kind: 'edge', title: out.how, given: !chance(0.1), truth: true, call: false, credible: true, rows: [['Bat', 'Edge', 'r'], ['Catch', 'Clean', 'r']], out: () => finishPlay({ out }), not: () => finishPlay({}) });
+              return appeal({ kind: 'edge', title: out.how, lead: 2.3, hand: d.h, given: !chance(0.1), truth: true, call: false, credible: true, rows: [['Bat', 'Edge', 'r'], ['Catch', 'Clean', 'r']], out: () => finishPlay({ out }), not: () => finishPlay({}) });
             }
             return finishPlay({ out });
           }
@@ -1722,7 +1740,10 @@ function finishBall(res) {
     M.tally[res.out.how] = (M.tally[res.out.how] || 0) + 1;
     if (G.auto) { const sr = G.swing && G.swing.r, key = res.out.how + '|' + (sr ? sr.type + '|' + (sr.tm ? sr.tm.q + sr.tm.side : 'none') + '|' + (sr.block ? 'block' : sr.loft ? 'loft' : sr.name) : 'noshot'); M.why[key] = (M.why[key] || 0) + 1; }
     if (res.out.how !== 'Run out') bw.wk++;
-    const e = res.out.how === 'Run out' ? r.to : 0;
+    /* Where they stand for the next ball. Run out: the new batter comes to the end where the wicket fell and the other goes
+       to the far end, which is where he was heading if they had crossed and where he came from if they had not. Anything
+       else, a catch included: the new batter takes strike, whether or not they crossed while it was in the air (Law 18.11). */
+    const e = res.out.how === 'Run out' ? (res.out.at != null ? res.out.at : r.to) : 0;
     r.end = e; other.end = 1 - e;
     if (inn.wk < M.wk && inn.next < 11) { r.b = inn.next++; r.x = -9; r.y = e ? PL - CR : CR; }
   }
@@ -1942,6 +1963,7 @@ function planAIShot(d) {
 /* ====================== THE LOOP ====================== */
 function update(dt) {
   G.t += dt;
+  if (G.hl && G.hl.lines.length > 1) hudTurn();
   const inn = G.inn;
   if (G.phase === 'pre') { if (inn.bowlAI && G.ready) { G.wait -= dt; if (G.wait <= 0) beginRunup(); } }
   else if (G.phase === 'runup') {
@@ -2260,15 +2282,125 @@ function drawBall() {
   ctx.lineWidth = 1; ctx.strokeStyle = '#4A0D0A'; ctx.stroke();
   if (br * k > 4) { ctx.strokeStyle = 'rgba(255,240,220,.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px - br * k * 1.3, py - lift, br * k * 1.45, -0.42, 0.42); ctx.stroke(); }
 }
+/* ====================== THE REPLAYS ======================
+   What the third umpire is looking at, drawn in the card while he decides. Each is the picture television uses for that
+   kind of decision, in this game's own hand:
+   leg before: from behind the bowler's arm, the strip between the two sets of stumps, the ball's path in, where it
+     pitched and where it struck the pad, and then, closer in, where it was going;
+   an edge: side on and a frame at a time as the ball passes the bat, over a trace of the sound from the stump microphone;
+   a run out: side on at the crease in slow motion, stopped on the frame the bails come off, bat measured against the line. */
+const RV_R = '#FF6B5A', RV_G = '#7FE0A0', RV_FONT = "'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+function rvCol(k) { return k === 'g' ? RV_G : k === 'a' ? GOLD : RV_R; }
+function rvTag(c, text, x, y, col, align) { c.font = '700 12px ' + RV_FONT; c.textAlign = align || 'left'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(0,0,0,.45)'; c.fillText(text, x + 1, y + 1); c.fillStyle = col || 'rgba(255,255,255,.75)'; c.fillText(text, x, y); }
+function drawReview() {
+  const v = G.rvw, a = v.a, cvs = $('drs-cv'), W = cvs.clientWidth, H = cvs.clientHeight;
+  if (!W || !H) return;
+  if (cvs.width !== Math.round(W * dpr) || cvs.height !== Math.round(H * dpr)) { cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr); }
+  const c = cvs.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
+  if (a.kind === 'lbw') viewTrack(c, W, H, v); else if (a.kind === 'edge') viewEdge(c, W, H, v); else viewCrease(c, W, H, v);
+}
+function viewTrack(c, W, H, v) {
+  const a = v.a, d = a.d, L = a.lead, tp = timeAtY(d, PADY), ts = timeAtY(d, 0), kx = 1 / 1.7, rows = a.rows;
+  // the camera: wide from behind the arm for the pitching, then in on the stumps for impact and wickets
+  const zt = clamp((v.t - (L + 0.5)) / 0.85, 0, 1), e = rows.length < 2 ? 0 : zt * zt * (3 - 2 * zt);
+  const cy = lerp(17, 8.5, e), cz = lerp(5, 2.2, e), fy0 = lerp(4.5, 0.6, e) - cy, fz0 = lerp(0, 0.5, e) - cz, fl = Math.hypot(fy0, fz0), fy = fy0 / fl, fz = fz0 / fl, F = lerp(1.15, 1.25, e) * W, near = cy - 1.3;
+  const P = (x, y, z) => { const vy = Math.min(y, near) - cy, vz = z - cz, zc = vy * fy + vz * fz, yc = vy * fz - vz * fy, s = F / zc; return [W / 2 - x * kx * s, H * 0.42 - yc * s, s]; };      // looking back down the pitch, so a right-hander's off side is on the left, as it is on television
+  const quad = (x0, x1, y0, y1, fill) => { const q = [P(x0, y0, 0), P(x1, y0, 0), P(x1, y1, 0), P(x0, y1, 0)]; c.beginPath(); q.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fillStyle = fill; c.fill(); };
+  const seg = (p, q, col, w) => { c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#173D2B'); g.addColorStop(1, '#2F7048'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  quad(-PW, PW, -2.2, near, '#D9C791');
+  seg(P(-PW * 0.9, CR, 0), P(PW * 0.9, CR, 0), 'rgba(255,255,255,.85)', 1.5); seg(P(-1.5, 0, 0), P(1.5, 0, 0), 'rgba(255,255,255,.7)', 1.2);
+  quad(-HITW, HITW, 0, near, 'rgba(70,140,255,.30)');      // wicket to wicket
+  seg(P(-HITW, 0, 0), P(-HITW, near, 0), 'rgba(150,200,255,.75)', 1.2); seg(P(HITW, 0, 0), P(HITW, near, 0), 'rgba(150,200,255,.75)', 1.2);
+  // where it pitched
+  if (d.by > PADY) { const p = P(d.bx, d.by, 0), r = Math.max(4, 0.3 * p[2]); c.beginPath(); c.ellipse(p[0], p[1], r, r * 0.42, 0, 0, TAU); c.fillStyle = v.n >= 1 ? rvCol(rows[0][2]) : 'rgba(255,255,255,.85)'; c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1; }
+  // the stumps, lit by the verdict once the ball has got there
+  const pu = rows.length >= 3 ? clamp((v.t - (L + 2.05)) / 0.75, 0, 1) : 0, lit = pu >= 1 ? rvCol(rows[2][2]) : null;
+  const stumps = () => { for (const sx of [-0.56, 0, 0.56]) { const b = P(sx, 0, 0), t = P(sx, 0, 0.9); seg(b, t, lit && rows[2][2] !== 'g' ? lit : '#F3ECD8', Math.max(2, 0.07 * b[2])); } const l = P(-0.6, 0, 0.93), r = P(0.6, 0, 0.93); seg(l, r, lit && rows[2][2] !== 'g' ? lit : '#F3ECD8', Math.max(1.5, 0.045 * l[2])); };
+  const ballAt = (q, col) => { const p = P(q.x, q.y, q.z), r = Math.max(3, 0.1 * p[2]); c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.fillStyle = col; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); };
+  const path = (t0, t1, col, w, dash) => { c.beginPath(); for (let i = 0; i <= 26; i++) { const q = posAt(d, lerp(t0, t1, i / 26)), p = P(q.x, q.y, q.z); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.setLineDash(dash || []); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.setLineDash([]); };
+  if (pu < 1 || rows[2][2] === 'g') stumps();      // behind the ball unless it is about to hit them
+  const t0 = timeAtY(d, Math.min(REL.y, near)), u = clamp(v.t / (L - 0.35), 0, 1), tn = lerp(t0, tp, u);
+  { c.beginPath(); for (let i = 0; i <= 26; i++) { const q = posAt(d, lerp(t0, tn, i / 26)), p = P(q.x, q.y, 0); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 3; c.stroke(); }      // its shadow on the pitch
+  path(t0, tn, '#B3261E', 5); path(t0, tn, '#FF8A7A', 2);
+  if (pu > 0) { path(tp, lerp(tp, ts, pu), '#5AA8FF', 5, [1, 8]); path(tp, lerp(tp, ts, pu), 'rgba(90,168,255,.5)', 2); }
+  if (v.n >= 2 && rows.length >= 2) { const q = posAt(d, tp), p = P(q.x, q.y, q.z), r = Math.max(6, 0.2 * p[2]); c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.strokeStyle = rvCol(rows[1][2]); c.lineWidth = 2.5; c.stroke(); }      // where it struck him
+  ballAt(posAt(d, pu > 0 ? lerp(tp, ts, pu) : tn), pu > 0 ? '#5AA8FF' : '#C9342B');
+  if (pu >= 1 && rows[2][2] !== 'g') stumps();
+  rvTag(c, 'BALL TRACKING', 10, 14);
+}
+function viewEdge(c, W, H, v) {
+  const a = v.a, floor = H - 58, bx = W * 0.44;      // the bat stands a little left of centre; the ball comes in from the bowler's side
+  const g = c.createLinearGradient(0, 0, 0, floor); g.addColorStop(0, '#173D2B'); g.addColorStop(1, '#2C6A45'); c.fillStyle = g; c.fillRect(0, 0, W, floor);
+  c.fillStyle = '#D9C791'; c.fillRect(0, floor - 12, W, 12);
+  // one frame every 0.42 s: the ball reaches the bat on the fifth, then goes on to the keeper
+  const fr = Math.min(7, Math.floor(v.t / 0.42)), at = 4, step = 30, ballX = f => bx + 9 + (at - f) * step, ballY = f => floor - 62 - (at - f) * 3.5;
+  // the bat, side on: handle up and back, blade angled down to the ball
+  c.save(); c.translate(bx, floor - 64); c.rotate(-0.2);
+  c.fillStyle = '#3B2F1C'; c.fillRect(-2.5, -58, 5, 26);
+  c.fillStyle = '#E8D6A0'; c.strokeStyle = '#6B5424'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-5, -34); c.lineTo(5, -34); c.lineTo(7, 46); c.lineTo(-4, 50); c.closePath(); c.fill(); c.stroke();
+  c.restore();
+  // a pad and the keeper's gloves, for bearings
+  c.fillStyle = 'rgba(243,236,216,.5)'; rrOn(c, bx - 40, floor - 60, 16, 50, 6); c.fill();
+  c.fillStyle = 'rgba(243,236,216,.35)'; c.beginPath(); c.arc(26, floor - 50, 11, 0, TAU); c.fill();
+  for (let f = Math.max(0, fr - 3); f <= fr; f++) { const al = f === fr ? 1 : 0.16 + 0.1 * (f - fr + 3); c.globalAlpha = al; c.beginPath(); c.arc(ballX(f), ballY(f), 6, 0, TAU); c.fillStyle = '#C9342B'; c.fill(); c.lineWidth = 1; c.strokeStyle = '#4A0D0A'; c.stroke(); }
+  c.globalAlpha = 1;
+  // the sound: a quiet trace, and a spike on the frame the ball is at the bat if it touched
+  const y0 = H - 29, x0 = 10, x1 = W - 10, per = (x1 - x0) / 8;
+  c.fillStyle = '#050E0A'; c.fillRect(0, floor, W, H - floor); c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke();
+  const upto = x0 + Math.min(8, v.t / 0.42) * per; let q = 11; const nz = () => { q = (q * 16807) % 2147483647; return q / 2147483647 - 0.5; };
+  c.beginPath(); c.moveTo(x0, y0);
+  for (let x = x0; x <= x1; x += 2) {
+    const f = (x - x0) / per, n = nz(), near = Math.abs(f - (at + 0.5));
+    let amp = 2.2 * n; if (a.truth && near < 0.32) amp += (n > 0 ? 1 : -1) * 21 * (1 - near / 0.32) * (0.55 + Math.abs(n));
+    if (x <= upto) c.lineTo(x, y0 + amp);
+  }
+  c.strokeStyle = a.truth && fr >= at ? '#FFD36A' : '#8FE0A8'; c.lineWidth = 1.6; c.stroke();
+  for (let f = 0; f <= 8; f++) { c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x0 + f * per, floor + 3, 1, 5); }
+  const cx = x0 + (Math.min(fr, 7) + 0.5) * per; c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(cx, floor + 2); c.lineTo(cx, H - 4); c.stroke(); c.setLineDash([]);
+  rvTag(c, 'SIDE ON \u00B7 FRAME ' + (fr - at > 0 ? '+' : '') + (fr - at), 10, 14);
+  rvTag(c, 'STUMP MICROPHONE', 10, floor + 14, 'rgba(255,255,255,.5)');
+  if (fr >= at) rvTag(c, a.truth ? 'SPIKE AS IT PASSES THE BAT' : 'NOTHING AS IT PASSES THE BAT', W - 10, floor + 14, a.truth ? '#FFD36A' : RV_G, 'right');
+}
+function rrOn(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+function viewCrease(c, W, H, v) {
+  const a = v.a, L = a.lead, T = L - 0.45, S = 58, gy = H - 30, cx = W * 0.4, sx = cx - CR * S, frozen = v.t >= T, tt = Math.min(v.t, T);
+  const youBat = G.human === 'bat', col = youBat ? GOLD : CREAM, edge = youBat ? GOLD_E : CREAM_E;
+  const g = c.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, '#173D2B'); g.addColorStop(1, '#2F7048'); c.fillStyle = g; c.fillRect(0, 0, W, gy);
+  c.fillStyle = '#D9C791'; c.fillRect(0, gy, W, H - gy); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, gy, W, 2);
+  // the crease: the line he has to get his bat over
+  c.fillStyle = '#fff'; c.fillRect(cx - 2, gy, 4, 9);
+  if (frozen) { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.2; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(cx, gy - 92); c.lineTo(cx, gy); c.stroke(); c.setLineDash([]); }
+  // the runner, in slow motion: about a fifth of the speed he is really going, stopped on the frame the bails come off
+  const m = a.m + (T - tt) * 1.35, tip = cx + m * S, stride = Math.sin(tt * 7.5);
+  const hip = [tip + 118, gy - 50], sh = [tip + 84, gy - 66], head = [tip + 70, gy - 80], hand = [tip + 52, gy - 30];
+  c.lineWidth = 7; c.strokeStyle = edge;
+  c.beginPath(); c.moveTo(hip[0], hip[1]); c.lineTo(hip[0] - 12 + stride * 20, gy - 24); c.lineTo(hip[0] - 22 + stride * 30, gy - 3); c.stroke();
+  c.beginPath(); c.moveTo(hip[0], hip[1]); c.lineTo(hip[0] + 18 - stride * 20, gy - 26); c.lineTo(hip[0] + 34 - stride * 30, gy - 4); c.stroke();
+  c.lineWidth = 12; c.strokeStyle = col; c.beginPath(); c.moveTo(hip[0], hip[1]); c.lineTo(sh[0], sh[1]); c.stroke();
+  c.lineWidth = 5; c.strokeStyle = col; c.beginPath(); c.moveTo(sh[0], sh[1]); c.lineTo(hand[0], hand[1]); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.arc(head[0], head[1], 9.5, 0, TAU); c.fill(); c.lineWidth = 1.5; c.strokeStyle = edge; c.stroke();
+  c.lineWidth = 6; c.strokeStyle = '#5B4A22'; c.beginPath(); c.moveTo(hand[0], hand[1]); c.lineTo(tip, gy - 2.5); c.stroke(); c.lineWidth = 3.4; c.strokeStyle = '#EFDDA8'; c.stroke();
+  // the stumps and the bails, and whatever broke them
+  const pop = frozen ? Math.min(1, (v.t - T) / 0.5) : 0;
+  c.strokeStyle = '#F3ECD8'; c.lineWidth = 4; for (const o of [-4, 0, 4]) { c.beginPath(); c.moveTo(sx + o, gy); c.lineTo(sx + o - pop * o * 0.5, gy - 54); c.stroke(); }
+  c.lineWidth = 3; c.beginPath(); c.moveTo(sx - 7 - pop * 9, gy - 56 - pop * 16); c.lineTo(sx + 1 - pop * 12, gy - 57 - pop * 24); c.stroke();
+  c.beginPath(); c.moveTo(sx + 1 - pop * 2, gy - 57 - pop * 20); c.lineTo(sx + 8 + pop * 5, gy - 56 - pop * 11); c.stroke();
+  const bu = clamp(tt / T, 0, 1), ball = a.hit ? [lerp(W + 10, sx + 5, bu), lerp(gy - 130, gy - 46, bu)] : [sx - 12 + (1 - bu) * -10, gy - 52 + (1 - bu) * -26];
+  if (!a.hit) { c.fillStyle = 'rgba(243,236,216,.55)'; c.beginPath(); c.arc(ball[0] - 5, ball[1] - 2, 10, 0, TAU); c.fill(); }      // the glove that takes the bails off
+  c.beginPath(); c.arc(ball[0], ball[1], 5.5, 0, TAU); c.fillStyle = '#C9342B'; c.fill(); c.lineWidth = 1; c.strokeStyle = '#4A0D0A'; c.stroke();
+  // the measurement
+  if (frozen) {
+    const kcol = a.truth ? RV_R : RV_G, x0 = Math.min(cx, tip), x1 = Math.max(cx, tip);
+    c.strokeStyle = kcol; c.lineWidth = 2.5; c.beginPath(); c.moveTo(tip, gy - 20); c.lineTo(tip, gy + 12); c.stroke();
+    if (x1 - x0 > 3) { c.beginPath(); c.moveTo(x0, gy + 17); c.lineTo(x1, gy + 17); c.stroke(); }
+    rvTag(c, a.rows[0][1].toUpperCase(), Math.max(70, Math.min(W - 70, (x0 + x1) / 2)), gy - 104, kcol, 'center');
+  }
+  rvTag(c, 'SIDE ON \u00B7 SLOW MOTION', 10, 14);
+  if (frozen) rvTag(c, 'BAILS OFF', W - 10, 14, 'rgba(255,255,255,.85)', 'right');
+}
 function drawOver() {
-  { const v = G.rvw, d = G.d;      // ball tracking on an LBW review: its path to the pad, then where it was going
-    if (v && d && v.stage === 'rev' && v.a.kind === 'lbw' && v.n >= 1) {
-      const tp = timeAtY(d, PADY), ts = timeAtY(d, 0), last = v.a.rows[v.a.rows.length - 1][2];
-      const path = (a, b) => { ctx.beginPath(); for (let i = 0; i <= 12; i++) { const q = posAt(d, lerp(a, b, i / 12)); if (i) ctx.lineTo(wx(q.x), wy(q.y)); else ctx.moveTo(wx(q.x), wy(q.y)); } ctx.stroke(); };
-      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, 0.3 * G.cam.s); ctx.strokeStyle = 'rgba(255,255,255,.92)'; path(Math.min(d.t1, tp - 0.15), tp);
-      if (v.n >= v.a.rows.length) { ctx.strokeStyle = last === 'g' ? '#7FE0A0' : last === 'a' ? GOLD : '#FF6B5A'; ctx.setLineDash([7, 7]); path(tp, ts); ctx.setLineDash([]); }
-      ctx.lineCap = 'butt';
-    } }
+  if (G.rvw && G.rvw.stage === 'rev') drawReview();
   for (const f of G.fx) if (f.k === 'pop') {
     const e = f.t / f.dur, px = clamp(wx(f.x), 46, vw - 46), py = clamp(wy(f.y), topIn + 20, vh - 150) - 18 - e * 16;
     label(f.text, px, py, Math.min(1, 3 - 3 * e), f.big ? 26 : 13);
@@ -2398,17 +2530,32 @@ function draw() {
 /* ====================== SCREEN FURNITURE ====================== */
 function ovs(b) { return Math.floor(b / 6) + '.' + b % 6; }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-/* the line at the right of the scoreboard: what matters most just now */
-function hudLine() {
-  const inn = G.inn, M = G.M;
-  if (inn.fh) return 'Free hit';
-  if (M.fmt === 'test') {
-    if (inn.target) return inn.runs >= inn.target ? 'Target reached' : 'Need ' + (inn.target - inn.runs) + ' \u00B7 ' + Math.ceil(matchBallsLeft() / 6) + ' ov left';
-    const d = sumRuns(inn.bt.key) - sumRuns(inn.ft.key);
-    return 'Day ' + M.day + ' \u00B7 ' + (M.cur === 0 ? (F().dayOvers - Math.floor(M.dayBalls / 6)) + ' ov today' : d >= 0 ? 'lead ' + d : 'trail ' + -d);
+/* The line at the right of the scoreboard: what matters most just now. In a chase there are three things worth knowing, so
+   between balls it turns from one to the next: the rate they are going at, what is needed, and the rate that asks for.
+   While the ball is live it stays on what is needed. */
+function hudLines() {
+  const inn = G.inn, M = G.M, rr = inn.balls ? 'Run rate ' + (inn.runs / inn.balls * 6).toFixed(1) : null;
+  if (inn.fh) return { lines: ['Free hit'], live: 0 };
+  if (inn.target) {
+    if (inn.runs >= inn.target) return { lines: ['Target reached'], live: 0 };
+    const need = inn.target - inn.runs, left = M.fmt === 'test' ? matchBallsLeft() : ballsLeft(), lines = [];
+    if (rr) lines.push(rr);
+    lines.push(M.fmt === 'test' ? 'Need ' + need + ' \u00B7 ' + Math.ceil(left / 6) + ' ov left' : 'Need ' + need + ' off ' + left);
+    if (left > 0) lines.push('Req. rate ' + (need / left * 6).toFixed(1));      // short enough to sit on one line of the board
+    return { lines, live: rr ? 1 : 0 };
   }
-  return inn.target ? (inn.runs >= inn.target ? 'Target reached' : 'Need ' + (inn.target - inn.runs) + ' off ' + ballsLeft())
-    : inn.balls ? 'Run rate ' + (inn.runs / inn.balls * 6).toFixed(1) : inn.bt.name + ' v ' + inn.ft.name;
+  if (M.fmt === 'test') {
+    const d = sumRuns(inn.bt.key) - sumRuns(inn.ft.key);
+    return { lines: ['Day ' + M.day + ' \u00B7 ' + (M.cur === 0 ? (F().dayOvers - Math.floor(M.dayBalls / 6)) + ' ov today' : d >= 0 ? 'lead ' + d : 'trail ' + -d)], live: 0 };
+  }
+  return { lines: [rr || inn.bt.name + ' v ' + inn.ft.name], live: 0 };
+}
+function hudTurn(force) {
+  const h = G.hl; if (!h || G.auto) return;
+  const between = G.phase === 'pre' || G.phase === 'dead' || G.phase === 'break', i = between && h.lines.length > 1 ? Math.floor(G.t / 2.6) % h.lines.length : h.live;
+  if (i === h.i && !force) return;
+  const el = $('h-line'), turned = h.i >= 0 && i !== h.i; h.i = i; el.textContent = h.lines[i];
+  if (turned && !RM) { el.classList.remove('turn'); void el.offsetWidth; el.classList.add('turn'); }
 }
 function hud() {
   if (G.auto) return;
@@ -2417,7 +2564,7 @@ function hud() {
   const tm = $('h-tm'); tm.textContent = inn.bt.code; tm.className = 'tm' + (inn.bt.key === 'them' ? ' them' : '');
   $('h-score').textContent = inn.runs + '-' + inn.wk;
   $('h-ov').textContent = ovs(inn.balls); $('h-of').textContent = M.overs ? '/' + M.overs : ''; $('h-pp').hidden = !inPP();
-  $('h-line').textContent = hudLine();
+  { const was = G.hl; G.hl = hudLines(); G.hl.i = was && was.lines.length === G.hl.lines.length ? was.i : -1; hudTurn(true); }
   G.R.slice().sort((a, b) => a.b - b.b).forEach((r, i) => {
     const row = $('h-b' + i), st = inn.bat[r.b];
     row.className = 'sbr bat' + (r.b === inn.facing && !st.out ? ' on' : '');
@@ -2967,7 +3114,7 @@ function toTitle() {
   G.ed = null; G.fieldView = false; G.h = 1; G.side = 1; G.relX = 1.3; sheetHeld = false; G.skip = null; G.note = ''; G.auto = false;
   ball.state = 'none'; ball.trail.length = 0;
   G.R = [mkR(0, 0), mkR(1, 1)];
-  G.cam.f = 1; G.F = []; setGround(store.ground); applyField(); snapCam();
+  G.cam.f = 1; G.F = []; G.hl = null; setGround(store.ground); applyField(); snapCam();
   inMatch(false); showRun(false);
   for (const id of ['bowlbar', 'batbar', 'fedbar', 'hint', 'pill', 'call', 'sheet', 'netset', 'coach', 'review', 'guide', 'drills', 'netpick', 'howto', 'drs']) $(id).hidden = true;
   G.rvw = null;
