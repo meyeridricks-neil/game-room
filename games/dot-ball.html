@@ -1383,14 +1383,14 @@ function lbwAppeal(d) {
   const rows = [['Pitching', d.by <= PADY ? 'On the full' : legSide ? 'Outside leg' : Math.abs(d.bx) <= HITW + 0.05 ? 'In line' : 'Outside off', legSide ? 'g' : 'r']];
   if (!legSide) rows.push(['Impact', wide ? 'Outside leg' : 'In line', wide ? 'g' : 'r']);
   if (!legSide && !wide) rows.push(['Wickets', !hitting ? 'Missing' : m < 0.2 ? 'Umpire\u2019s call' : 'Hitting', !hitting ? 'g' : m < 0.2 ? 'a' : 'r']);
-  appeal({ kind: 'lbw', title: 'LBW', lead: 1.5, d, given: chance(pOut), truth, call: truth && m < 0.2, credible: m > -0.4, rows, out: () => through({ out: 'LBW' }), not: () => through({ pad: true }) });
+  appeal({ kind: 'lbw', title: 'LBW', lead: 2.4, d, given: chance(pOut), truth, call: truth && m < 0.2, credible: m > -0.4, rows, out: () => through({ out: 'LBW' }), not: () => through({ pad: true }) });
 }
 function appeal(a) {
   const inn = G.inn; a.side = a.given ? 'bat' : 'fld'; a.mine = inn.human === (a.given ? 'bat' : 'bowl');
   ev('ump:' + a.kind + (a.given === a.truth ? ':right' : ':wrong'));
   if (G.auto) return settle(a, aiReviews(a) ? reviewed(a) : a.given);
   G.phase = 'appeal'; G.rvw = { a, stage: 'call', t: 0, n: 0, fin: null };
-  showRun(false); for (const id of ['batbar', 'bowlbar', 'hint']) $(id).hidden = true;
+  showRun(false); for (const id of ['batbar', 'bowlbar', 'hint', 'pill']) $(id).hidden = true;
   if (a.given) { sfx.take(); buzz(20); } else sfx.tick();
   drsPaint();
 }
@@ -1434,7 +1434,7 @@ function drsPaint() {
     a.rows.slice(0, v.n).forEach(r => { const e = el('div', 'dr'); e.append(el('span', '', r[0]), el('b', r[2], r[1])); rows.appendChild(e); });
     if (fin) rows.appendChild(el('p', '', a.ref ? (v.fin ? 'Short of his ground.' : 'He has made his ground, and the run counts.') : v.fin !== a.given ? 'Overturned. The review is kept.' : a.call ? 'Umpire\u2019s call. The decision stands and the review is kept.' : 'The decision stands. ' + (left === 0 ? 'No reviews left.' : left === 1 ? 'One review left.' : left + ' reviews left.')));
   }
-  $('drs-cv').hidden = v.stage !== 'rev';
+  $('drs-cv').hidden = v.stage !== 'rev' || a.kind === 'lbw';      // leg before has the whole screen for its replay
   $('drs-btn').hidden = v.stage !== 'ask';
   if (v.stage === 'ask') { $('b-rv-yes').textContent = 'Review \u00B7 ' + left + ' left'; $('b-rv-no').textContent = a.given ? 'Walk off' : 'Play on'; }
 }
@@ -2285,49 +2285,113 @@ function drawBall() {
 /* ====================== THE REPLAYS ======================
    What the third umpire is looking at, drawn in the card while he decides. Each is the picture television uses for that
    kind of decision, in this game's own hand:
-   leg before: from behind the bowler's arm, the strip between the two sets of stumps, the ball's path in, where it
-     pitched and where it struck the pad, and then, closer in, where it was going;
+   leg before: the whole screen, in three dimensions (drawTracking): from high behind the bowler's arm, the mat between
+     the two sets of stumps and the ball's path in; then in close for where it struck the pad; then round to the off
+     side by the stumps for where it was going. The players are the same simple shapes, standing up;
    an edge: side on and a frame at a time as the ball passes the bat, over a trace of the sound from the stump microphone;
    a run out: side on at the crease in slow motion, stopped on the frame the bails come off, bat measured against the line. */
 const RV_R = '#FF6B5A', RV_G = '#7FE0A0', RV_FONT = "'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
 function rvCol(k) { return k === 'g' ? RV_G : k === 'a' ? GOLD : RV_R; }
-function rvTag(c, text, x, y, col, align) { c.font = '700 12px ' + RV_FONT; c.textAlign = align || 'left'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(0,0,0,.45)'; c.fillText(text, x + 1, y + 1); c.fillStyle = col || 'rgba(255,255,255,.75)'; c.fillText(text, x, y); }
+function rvTag(c, text, x, y, col, align) { c.font = '700 13px ' + RV_FONT; c.textAlign = align || 'left'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(0,0,0,.45)'; c.fillText(text, x + 1, y + 1); c.fillStyle = col || 'rgba(255,255,255,.75)'; c.fillText(text, x, y); }
 function drawReview() {
   const v = G.rvw, a = v.a, cvs = $('drs-cv'), W = cvs.clientWidth, H = cvs.clientHeight;
-  if (!W || !H) return;
+  if (!W || !H || a.kind === 'lbw') return;
   if (cvs.width !== Math.round(W * dpr) || cvs.height !== Math.round(H * dpr)) { cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr); }
   const c = cvs.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
-  if (a.kind === 'lbw') viewTrack(c, W, H, v); else if (a.kind === 'edge') viewEdge(c, W, H, v); else viewCrease(c, W, H, v);
+  if (a.kind === 'edge') viewEdge(c, W, H, v); else viewCrease(c, W, H, v);
 }
-function viewTrack(c, W, H, v) {
-  const a = v.a, d = a.d, L = a.lead, tp = timeAtY(d, PADY), ts = timeAtY(d, 0), kx = 1 / 1.7, rows = a.rows;
-  // the camera: wide from behind the arm for the pitching, then in on the stumps for impact and wickets
-  const zt = clamp((v.t - (L + 0.5)) / 0.85, 0, 1), e = rows.length < 2 ? 0 : zt * zt * (3 - 2 * zt);
-  const cy = lerp(17, 8.5, e), cz = lerp(5, 2.2, e), fy0 = lerp(4.5, 0.6, e) - cy, fz0 = lerp(0, 0.5, e) - cz, fl = Math.hypot(fy0, fz0), fy = fy0 / fl, fz = fz0 / fl, F = lerp(1.15, 1.25, e) * W, near = cy - 1.3;
-  const P = (x, y, z) => { const vy = Math.min(y, near) - cy, vz = z - cz, zc = vy * fy + vz * fz, yc = vy * fz - vz * fy, s = F / zc; return [W / 2 - x * kx * s, H * 0.42 - yc * s, s]; };      // looking back down the pitch, so a right-hander's off side is on the left, as it is on television
-  const quad = (x0, x1, y0, y1, fill) => { const q = [P(x0, y0, 0), P(x1, y0, 0), P(x1, y1, 0), P(x0, y1, 0)]; c.beginPath(); q.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fillStyle = fill; c.fill(); };
-  const seg = (p, q, col, w) => { c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
-  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#173D2B'); g.addColorStop(1, '#2F7048'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  quad(-PW, PW, -2.2, near, '#D9C791');
-  seg(P(-PW * 0.9, CR, 0), P(PW * 0.9, CR, 0), 'rgba(255,255,255,.85)', 1.5); seg(P(-1.5, 0, 0), P(1.5, 0, 0), 'rgba(255,255,255,.7)', 1.2);
-  quad(-HITW, HITW, 0, near, 'rgba(70,140,255,.30)');      // wicket to wicket
-  seg(P(-HITW, 0, 0), P(-HITW, near, 0), 'rgba(150,200,255,.75)', 1.2); seg(P(HITW, 0, 0), P(HITW, near, 0), 'rgba(150,200,255,.75)', 1.2);
-  // where it pitched
-  if (d.by > PADY) { const p = P(d.bx, d.by, 0), r = Math.max(4, 0.3 * p[2]); c.beginPath(); c.ellipse(p[0], p[1], r, r * 0.42, 0, 0, TAU); c.fillStyle = v.n >= 1 ? rvCol(rows[0][2]) : 'rgba(255,255,255,.85)'; c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1; }
-  // the stumps, lit by the verdict once the ball has got there
-  const pu = rows.length >= 3 ? clamp((v.t - (L + 2.05)) / 0.75, 0, 1) : 0, lit = pu >= 1 ? rvCol(rows[2][2]) : null;
-  const stumps = () => { for (const sx of [-0.56, 0, 0.56]) { const b = P(sx, 0, 0), t = P(sx, 0, 0.9); seg(b, t, lit && rows[2][2] !== 'g' ? lit : '#F3ECD8', Math.max(2, 0.07 * b[2])); } const l = P(-0.6, 0, 0.93), r = P(0.6, 0, 0.93); seg(l, r, lit && rows[2][2] !== 'g' ? lit : '#F3ECD8', Math.max(1.5, 0.045 * l[2])); };
-  const ballAt = (q, col) => { const p = P(q.x, q.y, q.z), r = Math.max(3, 0.1 * p[2]); c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.fillStyle = col; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); };
-  const path = (t0, t1, col, w, dash) => { c.beginPath(); for (let i = 0; i <= 26; i++) { const q = posAt(d, lerp(t0, t1, i / 26)), p = P(q.x, q.y, q.z); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.setLineDash(dash || []); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.setLineDash([]); };
-  if (pu < 1 || rows[2][2] === 'g') stumps();      // behind the ball unless it is about to hit them
-  const t0 = timeAtY(d, Math.min(REL.y, near)), u = clamp(v.t / (L - 0.35), 0, 1), tn = lerp(t0, tp, u);
-  { c.beginPath(); for (let i = 0; i <= 26; i++) { const q = posAt(d, lerp(t0, tn, i / 26)), p = P(q.x, q.y, 0); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 3; c.stroke(); }      // its shadow on the pitch
-  path(t0, tn, '#B3261E', 5); path(t0, tn, '#FF8A7A', 2);
-  if (pu > 0) { path(tp, lerp(tp, ts, pu), '#5AA8FF', 5, [1, 8]); path(tp, lerp(tp, ts, pu), 'rgba(90,168,255,.5)', 2); }
-  if (v.n >= 2 && rows.length >= 2) { const q = posAt(d, tp), p = P(q.x, q.y, q.z), r = Math.max(6, 0.2 * p[2]); c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.strokeStyle = rvCol(rows[1][2]); c.lineWidth = 2.5; c.stroke(); }      // where it struck him
-  ballAt(posAt(d, pu > 0 ? lerp(tp, ts, pu) : tn), pu > 0 ? '#5AA8FF' : '#C9342B');
-  if (pu >= 1 && rows[2][2] !== 'g') stumps();
-  rvTag(c, 'BALL TRACKING', 10, 14);
+/* Ball tracking. A small perspective camera: a position, a point it looks at, and a lens. Widths across the pitch are drawn
+   at 0.45 of the game's, which stretches them so they can be read from above, so that the stumps and the pitch look
+   their proper shape from behind. */
+function drawTracking() {
+  const c = ctx, v = G.rvw, a = v.a, d = a.d, L = a.lead, rows = a.rows, W = vw, H = vh, K = 0.45, h = d.h;
+  const card = $('drs').getBoundingClientRect(), top = topIn, bot = Math.max(top + 180, (card.top || H) - 4), RH = bot - top, midY = top + RH * 0.5;
+  const tp = timeAtY(d, PADY), ts = timeAtY(d, 0), imp = posAt(d, tp), youBat = G.human === 'bat';
+  const fc = youBat ? CREAM : GOLD, fe = youBat ? CREAM_E : GOLD_E, bc = youBat ? GOLD : CREAM, be = youBat ? GOLD_E : CREAM_E;
+  const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, mix = (p, q, e) => p.map((x, i) => x + (q[i] - x) * e);
+  // three places to watch from: behind the arm, in close for the impact, and by the stumps on the off side for the wickets
+  const e1 = rows.length >= 2 ? sm((v.t - (L + 0.25)) / 0.75) : sm((v.t - L) / 1.2) * 0.3, e2 = rows.length >= 3 ? sm((v.t - (L + 1.25)) / 0.75) : 0;
+  let C = mix([0.4, PL + 15, 7.5], [0.75 * h, 7, 2], e1), T = mix([0, 9.8, 0], [imp.x * K * 0.5, 1.2, 0.55], e1), zoom = lerp(2.5, 1.2, e1);      // a long lens from well back, as the camera behind the arm is
+  C = mix(C, [2.6 * h, 3.6, 1.2], e2); T = mix(T, [0, 0.1, 0.45], e2); zoom = lerp(zoom, 1.15, e2);
+  const F = zoom * Math.min(W * 1.2, RH * 1.05);
+  let fx = T[0] - C[0], fy = T[1] - C[1], fz = T[2] - C[2]; { const l = Math.hypot(fx, fy, fz); fx /= l; fy /= l; fz /= l; }
+  let rx = fy, ry = -fx; { const l = Math.hypot(rx, ry); rx /= l; ry /= l; }
+  const ux = ry * fz, uy = -rx * fz, uz = rx * fy - ry * fx, NEAR = 0.3;
+  const cam = q => { const x = q[0] - C[0], y = q[1] - C[1], z = q[2] - C[2]; return [x * rx + y * ry, x * ux + y * uy + z * uz, x * fx + y * fy + z * fz]; };
+  const scr = q => [W / 2 + F * q[0] / q[2], midY - F * q[1] / q[2], F / q[2]];
+  const P = (x, y, z) => { const q = cam([x, y, z]); return q[2] > NEAR ? scr(q) : null; };
+  const cut2 = (A, B) => { const t = (NEAR - A[2]) / (B[2] - A[2]); return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, NEAR]; };
+  const poly = (pts, fill) => {      // a flat shape, cut off where it passes behind the camera
+    const cs = pts.map(cam), out = [];
+    for (let i = 0; i < cs.length; i++) { const A = cs[i], B = cs[(i + 1) % cs.length], ia = A[2] >= NEAR, ib = B[2] >= NEAR; if (ia) out.push(A); if (ia !== ib) out.push(cut2(A, B)); }
+    if (out.length < 3) return;
+    c.beginPath(); out.forEach((q, i) => { const s = scr(q); if (i) c.lineTo(s[0], s[1]); else c.moveTo(s[0], s[1]); }); c.closePath(); c.fillStyle = fill; c.fill();
+  };
+  const bar = (p, q, col, w, min) => {      // a line with thickness in metres
+    let A = cam(p), B = cam(q); if (A[2] < NEAR && B[2] < NEAR) return; if (A[2] < NEAR) A = cut2(A, B); else if (B[2] < NEAR) B = cut2(B, A);
+    const s = scr(A), t = scr(B); c.beginPath(); c.moveTo(s[0], s[1]); c.lineTo(t[0], t[1]); c.strokeStyle = col; c.lineWidth = Math.max(min || 1, w * (s[2] + t[2]) / 2); c.stroke();
+  };
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  // the ground: dark stands beyond it, mown stripes, the pitch, and the mat from wicket to wicket
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#07130D'); g.addColorStop(0.5, '#10291C'); g.addColorStop(1, '#07130D'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (let i = -9; i < 13; i++) poly([[-75, i * 6, 0], [75, i * 6, 0], [75, i * 6 + 6, 0], [-75, i * 6 + 6, 0]], i % 2 ? '#2F7048' : '#357B4F');
+  const pw = PW * K, look = pitchLook();
+  poly([[-pw, -1.8, 0], [pw, -1.8, 0], [pw, PL + 1.8, 0], [-pw, PL + 1.8, 0]], look.col);
+  const mw = 0.6 * K; poly([[-mw, 0, 0], [mw, 0, 0], [mw, PL, 0], [-mw, PL, 0]], 'rgba(58,128,255,.36)');
+  bar([-mw, 0, 0], [-mw, PL, 0], 'rgba(160,205,255,.8)', 0.025); bar([mw, 0, 0], [mw, PL, 0], 'rgba(160,205,255,.8)', 0.025);
+  for (const y of [CR, PL - CR]) bar([-pw * 0.94, y, 0], [pw * 0.94, y, 0], 'rgba(255,255,255,.9)', 0.05);
+  for (const y of [0, PL]) bar([-1.32 * K * 2, y, 0], [1.32 * K * 2, y, 0], 'rgba(255,255,255,.75)', 0.04);
+  // the people, as the shapes they are from above but standing up: a body and a head
+  const person = (x, y, ht, rad, col, edge, al) => {
+    const b = P(x, y, rad), t = P(x, y, ht - rad - 0.24), hd = P(x, y, ht - 0.12); if (!b || !t || !hd) return;
+    c.globalAlpha = al; const w = 2 * rad * (b[2] + t[2]) / 2;
+    c.beginPath(); c.moveTo(b[0], b[1]); c.lineTo(t[0], t[1]); c.strokeStyle = edge; c.lineWidth = w + 3; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
+    c.beginPath(); c.arc(hd[0], hd[1], 0.13 * hd[2], 0, TAU); c.fillStyle = col; c.fill(); c.lineWidth = 1.5; c.strokeStyle = edge; c.stroke(); c.globalAlpha = 1;
+  };
+  const pu = rows.length >= 3 ? clamp((v.t - (L + 1.3)) / 0.7, 0, 1) : 0, verdict = rows.length >= 3 ? rows[2][2] : 'g', lit = pu >= 1 && verdict !== 'g' ? rvCol(verdict) : null;
+  const stumps = (y, col) => { for (const sx of [-0.5, 0, 0.5]) bar([sx * K, y, 0], [sx * K, y, 0.9], col, 0.05, 1.5); bar([-0.53 * K, y, 0.92], [0.53 * K, y, 0.92], col, 0.035, 1.2); };
+  person(0.05, G.keeper.hy - 0.6, 1.3, 0.24, fc, fe, lerp(0.95, 0.55, e2));      // the keeper, crouching
+  stumps(0, lit || '#F3ECD8');
+  { const bx = imp.x * K - 0.02 * h, al = lerp(lerp(0.95, 0.4, e1), 0.12, e2);      // the striker, where the ball found him, fading as the camera comes in
+    person(bx, PADY + 0.05, 1.78, 0.2, bc, be, al);
+    c.globalAlpha = al; for (const o of [-0.1, 0.1]) bar([bx + o, PADY - 0.12, 0.06], [bx + o, PADY - 0.12, 0.62], '#F3ECD8', 0.15, 2);
+    bar([bx + 0.3 * h, PADY + 0.25, 0.85], [bx + 0.16 * h, PADY + 0.5, 0.06], '#EFDDA8', 0.09, 2); c.globalAlpha = 1; }
+  stumps(PL, '#F3ECD8');
+  { const ns = G.R.find(r => r.end === 1) || G.R[1]; person(clamp(ns.lane, -2.4, 2.4) * K * 1.5, PL - CR + 0.2, 1.78, 0.2, bc, be, 0.95); }
+  person(clamp(G.bowler.x, -2.2, 2.2) * K * 1.3, Math.min(G.bowler.y, REL.y - 1.6), 1.82, 0.21, fc, fe, 0.95);
+  // the ball: its shadow, its path in, where it pitched, where it struck him, and where it was going
+  const u = clamp((v.t - 0.3) / (L - 0.75), 0, 1), tn = tp * u, N = 34;
+  const tube = (t0, t1, col, w) => {      // the path as a ribbon that thickens toward the camera, so it reads as a tube
+    const pts = []; for (let i = 0; i <= N; i++) { const q = posAt(d, lerp(t0, t1, i / N)), s = P(q.x * K, q.y, q.z); if (s) pts.push(s); }
+    if (pts.length < 2) return;
+    const L2 = [], R2 = [];
+    pts.forEach((s, i) => { const a0 = pts[Math.max(0, i - 1)], b0 = pts[Math.min(pts.length - 1, i + 1)], dx = b0[0] - a0[0], dy = b0[1] - a0[1], l = Math.hypot(dx, dy) || 1, hw = Math.max(1.3, w * s[2] / 2); L2.push([s[0] - dy / l * hw, s[1] + dx / l * hw]); R2.push([s[0] + dy / l * hw, s[1] - dx / l * hw]); });
+    c.beginPath(); L2.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); for (let i = R2.length - 1; i >= 0; i--) c.lineTo(R2[i][0], R2[i][1]); c.closePath(); c.fillStyle = col; c.fill();
+    for (const s of [pts[0], pts[pts.length - 1]]) { c.beginPath(); c.arc(s[0], s[1], Math.max(1.3, w * s[2] / 2), 0, TAU); c.fill(); }
+  };
+  const disc = (x, y, r, col) => { const pts = []; for (let i = 0; i < 18; i++) pts.push([x + Math.cos(i / 18 * TAU) * r, y + Math.sin(i / 18 * TAU) * r * 1.6, 0]); poly(pts, col); };
+  const end = verdict === 'g' && rows.length >= 3 ? timeAtY(d, -0.9) : ts, tq = lerp(tp, end, pu);
+  const shadow = (t0, t1) => { let w = 0, k = 0; c.beginPath(); for (let i = 0; i <= N; i++) { const q = posAt(d, lerp(t0, t1, i / N)), s = P(q.x * K, q.y, 0); if (!s) continue; if (k++) c.lineTo(s[0], s[1]); else c.moveTo(s[0], s[1]); w += s[2]; } if (k > 1) { c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = Math.max(1.5, 0.09 * w / k); c.stroke(); } };
+  shadow(0, tn); if (pu > 0) shadow(tp, tq);
+  if (d.by > PADY && tn >= d.t1) disc(d.bx * K, d.by, 0.17, v.n >= 1 ? rvCol(rows[0][2]) : 'rgba(255,255,255,.92)');
+  tube(0, tn, '#A3231C', 0.15); tube(0, tn, '#FF7A68', 0.06);
+  if (pu > 0) { tube(tp, tq, '#2D6FD6', 0.15); tube(tp, tq, '#9CC8FF', 0.06); }
+  const ip = P(imp.x * K, PADY, imp.z);
+  if (v.n >= 2 && rows.length >= 2 && ip) { c.beginPath(); c.arc(ip[0], ip[1], Math.max(7, 0.2 * ip[2]), 0, TAU); c.strokeStyle = rvCol(rows[1][2]); c.lineWidth = 3; c.stroke(); }
+  { const q = posAt(d, pu > 0 ? tq : tn), s = P(q.x * K, q.y, q.z); if (s) { c.beginPath(); c.arc(s[0], s[1], Math.max(3.5, 0.085 * s[2]), 0, TAU); c.fillStyle = pu > 0 ? '#4C93F0' : '#C9342B'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(0,0,0,.5)'; c.stroke(); } }
+  // names on the picture, as each verdict comes in
+  const tag = (s, text, col, dx) => { if (s) rvTag(c, text, clamp(s[0] + (dx || 14), 50, W - 50), clamp(s[1] - 14, top + 16, bot - 12), col, 'center'); };
+  if (v.n >= 1 && d.by > PADY && e1 < 0.6) tag(P(d.bx * K, d.by, 0), 'PITCHED', rvCol(rows[0][2]), 34);
+  if (v.n >= 2 && rows.length >= 2 && e2 < 0.6) tag(ip, 'IMPACT', rvCol(rows[1][2]), 40);
+  if (v.n >= 3 && rows.length >= 3) tag(P(0, 0, 1.15), rows[2][1].toUpperCase(), rvCol(rows[2][2]), 0);
+  rvTag(c, 'BALL TRACKING', 14, top + 14, 'rgba(255,255,255,.8)');
+}
+/* the colour of the strip as it is now: the same reckoning as the view from above */
+function pitchLook() {
+  const ps = G.M && !G.M.nets ? pitchState() : null, type = ps ? G.M.pitch : 'flat', wet = ps ? ps.wet : 0, cr = ps ? ps.cracks : 0;
+  const grass = clamp((type === 'green' ? 0.45 : 0) + 0.5 * wet, 0, 0.8), dust = clamp((type === 'dry' ? 0.35 : 0) + 0.5 * cr, 0, 0.8);
+  const base = [219, 201, 147].map((x, i) => x + ([232, 220, 186][i] - x) * dust);
+  return { col: 'rgb(' + base.map((x, i) => Math.round(x + ([170, 196, 128][i] - x) * grass)).join(',') + ')', cracks: cr };
 }
 function viewEdge(c, W, H, v) {
   const a = v.a, floor = H - 58, bx = W * 0.44;      // the bat stands a little left of centre; the ball comes in from the bowler's side
@@ -2524,6 +2588,7 @@ function drawChart() {
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (G.phase === 'field' && G.ed) return drawChart();
+  if (G.rvw && G.rvw.stage === 'rev' && G.rvw.a.kind === 'lbw') return drawTracking();
   drawField(); drawPitch(); drawMarks(); drawPeople(); drawBall(); drawOver();
 }
 
